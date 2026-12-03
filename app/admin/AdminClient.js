@@ -115,6 +115,7 @@ export default function AdminClient() {
   const [qrVersion, setQrVersion] = useState(0);
   const [qrMsg, setQrMsg] = useState('');
   const [uploadingTier, setUploadingTier] = useState('');
+  const [search, setSearch] = useState('');
   const [ticketModal, setTicketModal] = useState(null);
   const canvasRef = useRef(null);
   const dialogRef = useRef(null);
@@ -624,7 +625,38 @@ export default function AdminClient() {
 
         {/* Registrations */}
         <section style={cardStyle}>
-          <h2 style={sectionHeadingStyle}>Registrations</h2>
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 12,
+              marginBottom: 16,
+            }}
+          >
+            <h2 style={{ ...sectionHeadingStyle, margin: 0 }}>
+              Registrations
+            </h2>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '1 1 280px', maxWidth: 420 }}>
+              <input
+                type="search"
+                style={inputStyle}
+                placeholder="Search ID, name, phone, email, txn, college..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              {search && (
+                <button
+                  type="button"
+                  style={secondaryBtnStyle}
+                  onClick={() => setSearch('')}
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
           <div style={{ overflowX: 'auto' }}>
             <table style={{ borderCollapse: 'collapse', width: '100%', minWidth: 1040 }}>
               <thead>
@@ -652,14 +684,40 @@ export default function AdminClient() {
                 </tr>
               </thead>
               <tbody>
-                {regs.length === 0 ? (
-                  <tr>
-                    <td colSpan={14} style={{ ...tdStyle, color: '#6b7280' }}>
-                      No registrations yet.
-                    </td>
-                  </tr>
-                ) : (
-                  regs.map((r) => (
+                {(() => {
+                  const q = search.trim().toLowerCase();
+                  const filteredRegs = q
+                    ? regs.filter((r) =>
+                        [
+                          r.uid,
+                          r.category,
+                          r.name,
+                          r.email,
+                          r.phone,
+                          r.place,
+                          r.college,
+                          r.occupation,
+                          r.txn,
+                          r.referral,
+                        ]
+                          .filter(Boolean)
+                          .some((v) => String(v).toLowerCase().includes(q))
+                      )
+                    : regs;
+
+                  if (filteredRegs.length === 0) {
+                    return (
+                      <tr>
+                        <td colSpan={14} style={{ ...tdStyle, color: '#6b7280' }}>
+                          {regs.length === 0
+                            ? 'No registrations yet.'
+                            : 'No matching registrations.'}
+                        </td>
+                      </tr>
+                    );
+                  }
+
+                  return filteredRegs.map((r) => (
                     <tr key={r.uid}>
                       <td style={{ ...tdStyle, whiteSpace: 'nowrap', fontWeight: 600 }}>
                         {r.uid}
@@ -746,8 +804,8 @@ export default function AdminClient() {
                         </button>
                       </td>
                     </tr>
-                  ))
-                )}
+                  ));
+                })()}
               </tbody>
             </table>
           </div>

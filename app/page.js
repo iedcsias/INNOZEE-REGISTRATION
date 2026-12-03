@@ -575,11 +575,6 @@ export default function RegisterPage() {
               <div className="ticket-card-content">
                 <div className="ticket-card-header">
                   <span className="ticket-brand">IEDC SIAS × MYBF</span>
-                  <span
-                    className={`ticket-status ${ticket.paid ? 'is-paid' : 'is-pending'}`}
-                  >
-                    {ticket.paid ? 'Payment verified' : 'Payment pending'}
-                  </span>
                 </div>
 
                 <h3 className="ticket-event-title">

@@ -676,6 +676,7 @@ input[type='file'].innozee-input::file-selector-button:hover {
   flex: 1;
 }
 
+.ticket-actions .innozee-btn,
 .ticket-actions .innozee-btn-ghost {
   min-height: 48px;
 }
@@ -765,6 +766,11 @@ input[type='file'].innozee-input::file-selector-button:hover {
 
   .ticket-actions {
     flex-direction: column;
+  }
+
+  .ticket-actions > * {
+    flex: none;
+    width: 100%;
   }
 
   .innozee-card {
