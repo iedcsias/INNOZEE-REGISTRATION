@@ -78,6 +78,15 @@ export async function POST(request) {
       return bad('Enter a valid UPI transaction ID (6 to 12 characters)');
     }
 
+    let finalOccupation = T('occupation', 60);
+    if (cat === 'general' && finalOccupation === 'Other') {
+      const other = T('occupation_other', 80);
+      if (!other) {
+        return bad('Please describe what describes you best');
+      }
+      finalOccupation = `Other: ${other}`;
+    }
+
     const pool = await getPool();
     const cfg = await getSettings();
     const food = T('food', 5) === '1' ? 1 : 0;
@@ -109,7 +118,7 @@ export async function POST(request) {
             phone,
             T('place', 100),
             T('college', 140),
-            T('occupation', 60),
+            finalOccupation,
             food,
             ref,
             txn,

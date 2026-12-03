@@ -43,8 +43,10 @@ const labelStyle = {
 };
 
 export default function RegisterPage() {
+  const [mounted, setMounted] = useState(false);
   const [cfg, setCfg] = useState(null);
   const [cat, setCat] = useState('student');
+  const [occupation, setOccupation] = useState('Business owner');
   const [food, setFood] = useState('0');
   const [err, setErr] = useState('');
   const [payment, setPayment] = useState(null);
@@ -54,6 +56,7 @@ export default function RegisterPage() {
   const [ticketShareMessage, setTicketShareMessage] = useState('');
 
   useEffect(() => {
+    setMounted(true);
     fetch('/api/config')
       .then((r) => r.json())
       .then((c) => setCfg(c))
@@ -62,6 +65,7 @@ export default function RegisterPage() {
 
   const foodKey = food === '1' ? 'food' : 'nofood';
   const amount = cfg ? cfg.fees[cat][foodKey] : null;
+  const originalAmount = amount !== null ? amount + 100 : null;
 
   useEffect(() => {
     if (amount === null || amount === undefined) return;
@@ -333,91 +337,91 @@ export default function RegisterPage() {
       {/* Minimal Cinematic Hero */}
       {!ticket && (
         <header className="registration-header">
-        <div
-          style={{
-            fontFamily: 'var(--font-display)',
-            fontSize: 12,
-            letterSpacing: '0.28em',
-            textTransform: 'uppercase',
-            color: 'var(--ink-muted)',
-            marginBottom: 8,
-          }}
-        >
-          IEDC SIAS &amp; MYBF Presents
-        </div>
+          <div
+            style={{
+              fontFamily: 'var(--font-display)',
+              fontSize: 12,
+              letterSpacing: '0.28em',
+              textTransform: 'uppercase',
+              color: 'var(--ink-muted)',
+              marginBottom: 8,
+            }}
+          >
+            IEDC SIAS &amp; MYBF Presents
+          </div>
 
-        <h1
-          style={{
-            fontFamily: 'var(--font-display)',
-            fontSize: 'clamp(40px, 9vw, 54px)',
-            fontWeight: 700,
-            lineHeight: 0.95,
-            letterSpacing: '0.065em',
-            margin: 0,
-            background:
-              'linear-gradient(180deg, #ffffff 15%, #c7d4ca 60%, #7d9683 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            textTransform: 'uppercase',
-          }}
-        >
-          INNOZEE
-        </h1>
+          <h1
+            style={{
+              fontFamily: 'var(--font-display)',
+              fontSize: 'clamp(40px, 9vw, 54px)',
+              fontWeight: 700,
+              lineHeight: 0.95,
+              letterSpacing: '0.065em',
+              margin: 0,
+              background:
+                'linear-gradient(180deg, #ffffff 15%, #c7d4ca 60%, #7d9683 100%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              textTransform: 'uppercase',
+            }}
+          >
+            INNOZEE
+          </h1>
 
-        <div
-          style={{
-            fontFamily: 'var(--font-display)',
-            fontSize: 18,
-            fontWeight: 700,
-            letterSpacing: '0.24em',
-            color: 'var(--lime)',
-            textShadow: '0 0 18px rgba(183, 226, 78, 0.35)',
-            marginTop: 6,
-            textTransform: 'uppercase',
-          }}
-        >
-          Hustle Horizon
-        </div>
+          <div
+            style={{
+              fontFamily: 'var(--font-display)',
+              fontSize: 18,
+              fontWeight: 700,
+              letterSpacing: '0.24em',
+              color: 'var(--lime)',
+              textShadow: '0 0 18px rgba(183, 226, 78, 0.35)',
+              marginTop: 6,
+              textTransform: 'uppercase',
+            }}
+          >
+            Hustle Horizon
+          </div>
 
-        <p
-          style={{
-            margin: '10px 0 0',
-            fontSize: 11,
-            letterSpacing: '0.2em',
-            textTransform: 'uppercase',
-            color: 'var(--ink-dim)',
-          }}
-        >
-          Built on Questions — Driven by Possibilities
-        </p>
+          <p
+            style={{
+              margin: '10px 0 0',
+              fontSize: 11,
+              letterSpacing: '0.2em',
+              textTransform: 'uppercase',
+              color: 'var(--ink-dim)',
+            }}
+          >
+            Built on Questions — Driven by Possibilities
+          </p>
 
-        {/* Minimal Highlights Row */}
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'center',
-            gap: 6,
-            marginTop: 16,
-          }}
-        >
-          {HIGHLIGHTS.map((item) => (
-            <span
-              key={item}
-              style={{
-                fontSize: 11,
-                padding: '4px 10px',
-                borderRadius: 999,
-                background: 'rgba(183, 226, 78, 0.09)',
-                border: '1px solid rgba(183, 226, 78, 0.2)',
-                color: 'var(--ink-muted)',
-                letterSpacing: '0.04em',
-              }}
-            >
-              {item}
-            </span>
-          ))}
-        </div>
+          {/* Minimal Highlights Row */}
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'center',
+              gap: 6,
+              marginTop: 16,
+            }}
+          >
+            {HIGHLIGHTS.map((item) => (
+              <span
+                key={item}
+                style={{
+                  fontSize: 11,
+                  padding: '4px 10px',
+                  borderRadius: 999,
+                  background: 'rgba(183, 226, 78, 0.09)',
+                  border: '1px solid rgba(183, 226, 78, 0.2)',
+                  color: 'var(--ink-muted)',
+                  letterSpacing: '0.04em',
+                }}
+              >
+                {item}
+              </span>
+            ))}
+          </div>
         </header>
       )}
 
@@ -447,7 +451,11 @@ export default function RegisterPage() {
           </span>
         </div>
 
-        {!ticket ? (
+        {!mounted ? (
+          <div style={{ padding: '24px 0', textAlign: 'center', color: 'var(--ink-muted)' }}>
+            Loading registration form...
+          </div>
+        ) : !ticket ? (
           <>
             {/* Minimal Segmented Category Switch */}
             <div
@@ -576,25 +584,45 @@ export default function RegisterPage() {
                     </div>
                   </>
                 ) : (
-                  <div>
-                    <label style={labelStyle}>What describes you best?</label>
-                    <select name="occupation" className="innozee-input">
-                      {[
-                        'Business owner',
-                        'Freelancer',
-                        'Part time',
-                        'Other',
-                      ].map((opt) => (
-                        <option
-                          key={opt}
-                          value={opt}
-                          style={{ background: '#0c1810', color: '#eef4ef' }}
-                        >
-                          {opt}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                  <>
+                    <div>
+                      <label style={labelStyle}>What describes you best?</label>
+                      <select
+                        name="occupation"
+                        value={occupation}
+                        onChange={(e) => setOccupation(e.target.value)}
+                        className="innozee-input"
+                      >
+                        {[
+                          'Business owner',
+                          'Freelancer',
+                          'Part time',
+                          'Other',
+                        ].map((opt) => (
+                          <option
+                            key={opt}
+                            value={opt}
+                            style={{ background: '#0c1810', color: '#eef4ef' }}
+                          >
+                            {opt}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    {occupation === 'Other' && (
+                      <div>
+                        <label style={labelStyle}>Please describe</label>
+                        <input
+                          name="occupation_other"
+                          type="text"
+                          maxLength={80}
+                          placeholder="Describe your role or occupation"
+                          required
+                          className="innozee-input"
+                        />
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
 
@@ -636,9 +664,24 @@ export default function RegisterPage() {
               <div className="payment-panel">
                 <div className="payment-total">
                   <div>
-                    <div className="payment-label">Total payable</div>
-                    <div className="payment-amount">
-                      {amount !== null ? `₹${amount}` : '-'}
+                    <div className="payment-label">Total payable · Offer price</div>
+                    <div
+                      className="payment-amount"
+                      style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}
+                    >
+                      {originalAmount !== null && (
+                        <span
+                          style={{
+                            fontSize: 18,
+                            fontWeight: 500,
+                            color: 'var(--ink-dim)',
+                            textDecoration: 'line-through',
+                          }}
+                        >
+                          ₹{originalAmount}
+                        </span>
+                      )}
+                      <span>{amount !== null ? `₹${amount}` : '-'}</span>
                     </div>
                   </div>
                   {payment?.upi && (

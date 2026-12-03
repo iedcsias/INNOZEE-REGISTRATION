@@ -48,8 +48,15 @@ body {
 
 input,
 select,
-button {
+button,
+a {
   font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 input:focus,
