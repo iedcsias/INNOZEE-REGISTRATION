@@ -1,0 +1,686 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+
+const HIGHLIGHTS = [
+  'Startup Stalls',
+  'Founders Storytelling',
+  'Guest Session',
+  'Workshops',
+  'Shark Tank Pitches',
+  'Treasure Hunt',
+];
+
+function shrinkImage(file) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, 1280 / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width * k;
+      canvas.height = img.height * k;
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      canvas.toBlob((blob) => resolve(blob || file), 'image/jpeg', 0.7);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(file);
+    };
+    img.src = url;
+  });
+}
+
+const labelStyle = {
+  display: 'block',
+  marginBottom: 6,
+  fontSize: 12,
+  fontWeight: 600,
+  letterSpacing: '0.06em',
+  textTransform: 'uppercase',
+  color: 'var(--ink-muted)',
+};
+
+export default function RegisterPage() {
+  const [cfg, setCfg] = useState(null);
+  const [cat, setCat] = useState('student');
+  const [food, setFood] = useState('0');
+  const [err, setErr] = useState('');
+  const [payment, setPayment] = useState(null);
+  const [paymentError, setPaymentError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [ticket, setTicket] = useState(null);
+  const [ticketShareMessage, setTicketShareMessage] = useState('');
+
+  useEffect(() => {
+    fetch('/api/config')
+      .then((r) => r.json())
+      .then((c) => setCfg(c))
+      .catch(() => setErr('Could not load event configuration'));
+  }, []);
+
+  const foodKey = food === '1' ? 'food' : 'nofood';
+  const amount = cfg ? cfg.fees[cat][foodKey] : null;
+
+  useEffect(() => {
+    if (amount === null || amount === undefined) return;
+
+    const controller = new AbortController();
+    setPayment(null);
+    setPaymentError('');
+
+    async function loadPaymentDetails() {
+      try {
+        const response = await fetch(
+          `/api/upi-qr?amount=${encodeURIComponent(amount)}`,
+          { signal: controller.signal }
+        );
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.error || 'Could not load payment details');
+        }
+        if (!data.upiUri) {
+          throw new Error('Payment details are incomplete');
+        }
+        setPayment(data);
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+        setPaymentError('Could not load payment details. Please refresh and try again.');
+      }
+    }
+
+    loadPaymentDetails();
+    return () => controller.abort();
+  }, [amount]);
+
+  function handleTicketPointerMove(event) {
+    if (event.pointerType === 'touch') return;
+
+    const card = event.currentTarget;
+    const rect = card.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+
+    const x = (event.clientX - rect.left) / rect.width - 0.5;
+    const y = (event.clientY - rect.top) / rect.height - 0.5;
+    card.style.setProperty('--ticket-rotate-x', `${-y * 6}deg`);
+    card.style.setProperty('--ticket-rotate-y', `${x * 8}deg`);
+    card.style.setProperty('--ticket-glare-x', `${(x + 0.5) * 100}%`);
+    card.style.setProperty('--ticket-glare-y', `${(y + 0.5) * 100}%`);
+    card.classList.add('is-tilting');
+  }
+
+  function handleTicketPointerLeave(event) {
+    const card = event.currentTarget;
+    card.style.setProperty('--ticket-rotate-x', '0deg');
+    card.style.setProperty('--ticket-rotate-y', '0deg');
+    card.classList.remove('is-tilting');
+  }
+
+  async function shareTicket() {
+    const eventName = cfg?.event || 'INNOZEE 2026';
+    const details = `${eventName} entry pass\n${ticket.name}\nTicket ID: ${ticket.uid}`;
+    setTicketShareMessage('');
+
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: eventName, text: details });
+        setTicketShareMessage('Ticket shared.');
+        return;
+      }
+
+      if (!navigator.clipboard) {
+        throw new Error('Clipboard sharing is unavailable');
+      }
+      await navigator.clipboard.writeText(details);
+      setTicketShareMessage('Ticket details copied.');
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+      setTicketShareMessage('Could not share the ticket. You can still save it as a PDF.');
+    }
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setErr('');
+    setSubmitting(true);
+
+    try {
+      const fd = new FormData(e.currentTarget);
+      fd.append('category', cat);
+      const photo = fd.get('photo');
+      if (photo && typeof photo === 'object' && photo.size > 0) {
+        const shrunk = await shrinkImage(photo);
+        fd.set('photo', shrunk, 'id.jpg');
+      }
+
+      const r = await fetch('/api/register', { method: 'POST', body: fd });
+      const d = await r.json();
+      if (!r.ok) {
+        setErr(d.error || 'Registration failed');
+        setSubmitting(false);
+        return;
+      }
+
+      const tRes = await fetch('/api/ticket/' + d.uid);
+      const t = await tRes.json();
+      setTicket(t);
+    } catch {
+      setErr('Network problem, please try again');
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <main style={{ maxWidth: 520, margin: '0 auto' }}>
+      {/* Minimal Cinematic Hero */}
+      {!ticket && (
+        <header className="registration-header">
+        <div
+          style={{
+            fontFamily: 'var(--font-display)',
+            fontSize: 12,
+            letterSpacing: '0.28em',
+            textTransform: 'uppercase',
+            color: 'var(--ink-muted)',
+            marginBottom: 8,
+          }}
+        >
+          IEDC SIAS &amp; MYBF Presents
+        </div>
+
+        <h1
+          style={{
+            fontFamily: 'var(--font-display)',
+            fontSize: 'clamp(40px, 9vw, 54px)',
+            fontWeight: 700,
+            lineHeight: 0.95,
+            letterSpacing: '0.065em',
+            margin: 0,
+            background:
+              'linear-gradient(180deg, #ffffff 15%, #c7d4ca 60%, #7d9683 100%)',
+            WebkitBackgroundClip: 'text',
+            WebkitTextFillColor: 'transparent',
+            textTransform: 'uppercase',
+          }}
+        >
+          INNOZEE
+        </h1>
+
+        <div
+          style={{
+            fontFamily: 'var(--font-display)',
+            fontSize: 18,
+            fontWeight: 700,
+            letterSpacing: '0.24em',
+            color: 'var(--lime)',
+            textShadow: '0 0 18px rgba(183, 226, 78, 0.35)',
+            marginTop: 6,
+            textTransform: 'uppercase',
+          }}
+        >
+          Hustle Horizon
+        </div>
+
+        <p
+          style={{
+            margin: '10px 0 0',
+            fontSize: 11,
+            letterSpacing: '0.2em',
+            textTransform: 'uppercase',
+            color: 'var(--ink-dim)',
+          }}
+        >
+          Built on Questions — Driven by Possibilities
+        </p>
+
+        {/* Minimal Highlights Row */}
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+            gap: 6,
+            marginTop: 16,
+          }}
+        >
+          {HIGHLIGHTS.map((item) => (
+            <span
+              key={item}
+              style={{
+                fontSize: 11,
+                padding: '4px 10px',
+                borderRadius: 999,
+                background: 'rgba(183, 226, 78, 0.09)',
+                border: '1px solid rgba(183, 226, 78, 0.2)',
+                color: 'var(--ink-muted)',
+                letterSpacing: '0.04em',
+              }}
+            >
+              {item}
+            </span>
+          ))}
+        </div>
+        </header>
+      )}
+
+      {/* Glassmorphic Registration Card */}
+      <section className="innozee-card registration-card">
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            marginBottom: 18,
+          }}
+        >
+          <span className="innozee-tag">
+            {cfg ? cfg.event : 'INNOZEE 2026'} • Registration
+          </span>
+          <span
+            style={{
+              fontFamily: 'var(--font-display)',
+              fontSize: 11,
+              letterSpacing: '0.16em',
+              color: 'var(--ink-dim)',
+              textTransform: 'uppercase',
+            }}
+          >
+            Pass Entry
+          </span>
+        </div>
+
+        {!ticket ? (
+          <>
+            {/* Minimal Segmented Category Switch */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gap: 6,
+                padding: 4,
+                borderRadius: 12,
+                background: 'rgba(4, 10, 6, 0.55)',
+                border: '1px solid var(--line-soft)',
+                marginBottom: 18,
+              }}
+            >
+              {['student', 'general'].map((c) => {
+                const active = cat === c;
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setCat(c)}
+                    style={{
+                      height: 38,
+                      border: 0,
+                      borderRadius: 9,
+                      background: active
+                        ? 'rgba(183, 226, 78, 0.18)'
+                        : 'transparent',
+                      color: active ? 'var(--lime)' : 'var(--ink-muted)',
+                      fontFamily: 'var(--font-display)',
+                      fontWeight: 700,
+                      letterSpacing: '0.12em',
+                      textTransform: 'uppercase',
+                      fontSize: 13,
+                      cursor: 'pointer',
+                      boxShadow: active
+                        ? 'inset 0 0 0 1px rgba(183, 226, 78, 0.45)'
+                        : 'none',
+                      transition: 'all 0.15s ease',
+                    }}
+                  >
+                    {c}
+                  </button>
+                );
+              })}
+            </div>
+
+            <form onSubmit={handleSubmit} className="registration-form">
+              <div
+                key={cat}
+                style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
+              >
+                <div>
+                  <label style={labelStyle}>Full Name</label>
+                  <input
+                    name="name"
+                    type="text"
+                    placeholder="Enter your full name"
+                    required
+                    className="innozee-input"
+                  />
+                </div>
+
+                <div>
+                  <label style={labelStyle}>Email Address</label>
+                  <input
+                    name="email"
+                    type="email"
+                    placeholder="you@example.com"
+                    required
+                    className="innozee-input"
+                  />
+                </div>
+
+                <div className="form-grid-2">
+                  <div>
+                    <label style={labelStyle}>Phone Number</label>
+                    <input
+                      name="phone"
+                      type="tel"
+                      placeholder="10-digit mobile"
+                      required
+                      className="innozee-input"
+                    />
+                  </div>
+                  <div>
+                    <label style={labelStyle}>Place / City</label>
+                    <input
+                      name="place"
+                      type="text"
+                      placeholder="e.g. Malappuram"
+                      required
+                      className="innozee-input"
+                    />
+                  </div>
+                </div>
+
+                {cat === 'student' ? (
+                  <>
+                    <div>
+                      <label style={labelStyle}>College / Institution</label>
+                      <input
+                        name="college"
+                        type="text"
+                        placeholder="Your college name"
+                        required
+                        className="innozee-input"
+                      />
+                    </div>
+                    <div>
+                      <label style={labelStyle}>Student ID (Photo)</label>
+                      <input
+                        name="photo"
+                        type="file"
+                        accept="image/*"
+                        required
+                        className="innozee-input"
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <div>
+                    <label style={labelStyle}>What describes you best?</label>
+                    <select name="occupation" className="innozee-input">
+                      {[
+                        'Business owner',
+                        'Freelancer',
+                        'Part time',
+                        'Other',
+                      ].map((opt) => (
+                        <option
+                          key={opt}
+                          value={opt}
+                          style={{ background: '#0c1810', color: '#eef4ef' }}
+                        >
+                          {opt}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              <div className="form-grid-2">
+                <div>
+                  <label style={labelStyle}>Food Preference</label>
+                  <select
+                    name="food"
+                    value={food}
+                    onChange={(e) => setFood(e.target.value)}
+                    className="innozee-input"
+                  >
+                    <option
+                      value="0"
+                      style={{ background: '#0c1810', color: '#eef4ef' }}
+                    >
+                      Without food
+                    </option>
+                    <option
+                      value="1"
+                      style={{ background: '#0c1810', color: '#eef4ef' }}
+                    >
+                      With food
+                    </option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={labelStyle}>Referral Code</label>
+                  <input
+                    name="referral"
+                    autoComplete="off"
+                    placeholder="Optional"
+                    className="innozee-input"
+                  />
+                </div>
+              </div>
+
+              <div className="payment-panel">
+                <div className="payment-total">
+                  <div>
+                    <div className="payment-label">Total payable</div>
+                    <div className="payment-amount">
+                      {amount !== null ? `₹${amount}` : '-'}
+                    </div>
+                  </div>
+                  {payment?.upi && (
+                    <div className="payment-payee">Pay to {payment.upi}</div>
+                  )}
+                </div>
+
+                <div className="payment-options">
+                  <section className="payment-method">
+                    <div className="payment-method-label">Option 1</div>
+                    <h3 className="payment-method-title">Pay with UPI</h3>
+                    <p className="payment-method-copy">
+                      Open GPay, PhonePe, or another UPI app with the amount
+                      filled in.
+                    </p>
+                    {payment ? (
+                      <a className="upi-pay-link" href={payment.upiUri}>
+                        Pay with UPI app
+                      </a>
+                    ) : paymentError ? (
+                      <div className="payment-error" role="alert">
+                        Direct payment is unavailable. Scan the QR instead.
+                      </div>
+                    ) : (
+                      <div className="payment-link-status" role="status">
+                        Preparing payment link…
+                      </div>
+                    )}
+                  </section>
+
+                  <section className="payment-method">
+                    <div className="payment-method-label">Option 2</div>
+                    <h3 className="payment-method-title">Scan QR code</h3>
+                    <p className="payment-method-copy">
+                      Scan with your UPI app and confirm the amount before
+                      paying.
+                    </p>
+                    <div className="payment-qr-frame">
+                      <img
+                        className="payment-qr"
+                        src={`/api/qr/${cat}-${foodKey}`}
+                        alt={amount !== null ? `UPI payment QR for ₹${amount}` : 'UPI payment QR'}
+                      />
+                    </div>
+                  </section>
+                </div>
+              </div>
+
+              <div>
+                <label style={labelStyle}>UPI Transaction ID</label>
+                <input
+                  name="txn"
+                  required
+                  placeholder="Enter 12-digit UTR / transaction ID"
+                  className="innozee-input"
+                />
+              </div>
+
+              {err && (
+                <div
+                  role="alert"
+                  style={{
+                    color: 'var(--danger)',
+                    background: 'var(--danger-bg)',
+                    border: '1px solid rgba(252, 165, 165, 0.35)',
+                    borderRadius: 10,
+                    padding: '10px 12px',
+                    fontSize: 13,
+                  }}
+                >
+                  {err}
+                </div>
+              )}
+
+              <button
+                disabled={submitting}
+                className="innozee-btn"
+                style={{ width: '100%', marginTop: 4 }}
+              >
+                {submitting ? 'Registering...' : 'Complete Registration'}
+              </button>
+            </form>
+          </>
+        ) : (
+          <div className="ticket-success">
+            <header className="ticket-success-heading">
+              <span className="ticket-success-kicker">Registration complete</span>
+              <h2>Your entry pass is ready</h2>
+              <p>Keep this ticket and present its QR code at the venue.</p>
+            </header>
+
+            <article
+              className="ticket-card"
+              onPointerMove={handleTicketPointerMove}
+              onPointerLeave={handleTicketPointerLeave}
+              onPointerCancel={handleTicketPointerLeave}
+            >
+              <div className="ticket-card-content">
+                <div className="ticket-card-header">
+                  <span className="ticket-brand">IEDC SIAS × MYBF</span>
+                  <span
+                    className={`ticket-status ${ticket.paid ? 'is-paid' : 'is-pending'}`}
+                  >
+                    {ticket.paid ? 'Payment verified' : 'Payment pending'}
+                  </span>
+                </div>
+
+                <h3 className="ticket-event-title">
+                  {cfg?.event || 'INNOZEE 2026'}
+                </h3>
+                <p className="ticket-event-subtitle">Hustle Horizon · Entry pass</p>
+
+                <div className="ticket-details-grid">
+                  <div className="ticket-detail">
+                    <span>Attendee</span>
+                    <strong>{ticket.name}</strong>
+                  </div>
+                  <div className="ticket-detail">
+                    <span>Pass type</span>
+                    <strong>
+                      {ticket.category === 'student' ? 'Student' : 'General'}
+                    </strong>
+                  </div>
+                  <div className="ticket-detail">
+                    <span>Food option</span>
+                    <strong>{ticket.food ? 'With food' : 'Without food'}</strong>
+                  </div>
+                  <div className="ticket-detail">
+                    <span>Registration fee</span>
+                    <strong>₹{ticket.amount}</strong>
+                  </div>
+                  <div className="ticket-detail ticket-venue">
+                    <span>Venue</span>
+                    <strong>
+                      SAFI Institute of Advanced Study (Autonomous)
+                      <br />
+                      Vazhayur, Malappuram
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="ticket-perforation" aria-hidden="true" />
+
+                <div className="ticket-entry-section">
+                  <div className="ticket-entry-qr">
+                    <img
+                      src={ticket.qr}
+                      alt={`Entry QR code for ${ticket.name}`}
+                    />
+                  </div>
+                  <div className="ticket-entry-info">
+                    <span className="ticket-entry-label">Admit one</span>
+                    <strong className="ticket-attendee">{ticket.name}</strong>
+                    <span className="ticket-id-label">Ticket ID</span>
+                    <code className="ticket-id">{ticket.uid}</code>
+                  </div>
+                </div>
+
+                <div className="ticket-card-footer">
+                  Scan this code at entry · Keep your ticket ID for assistance
+                </div>
+              </div>
+            </article>
+
+            <div className="ticket-actions">
+              <button
+                type="button"
+                className="innozee-btn"
+                onClick={() => window.print()}
+              >
+                Save ticket as PDF
+              </button>
+              <button
+                type="button"
+                className="innozee-btn-ghost"
+                onClick={shareTicket}
+              >
+                Share ticket
+              </button>
+            </div>
+            {ticketShareMessage && (
+              <p className="ticket-share-message" role="status">
+                {ticketShareMessage}
+              </p>
+            )}
+            {!ticket.paid && (
+              <p className="ticket-payment-note">
+                Payment verification is handled by the event team.
+              </p>
+            )}
+          </div>
+        )}
+      </section>
+
+      <footer
+        style={{
+          textAlign: 'center',
+          marginTop: 20,
+          fontSize: 11,
+          color: 'var(--ink-dim)',
+          letterSpacing: '0.1em',
+          textTransform: 'uppercase',
+        }}
+      >
+        SAFI Institute of Advanced Study (Autonomous) • Vazhayur, Malappuram
+      </footer>
+    </main>
+  );
+}

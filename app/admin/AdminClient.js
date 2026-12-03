@@ -1,0 +1,802 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+
+const cardStyle = {
+  background: '#ffffff',
+  border: '1px solid #e5e7eb',
+  borderRadius: 12,
+  padding: 24,
+  margin: '0 auto 20px',
+  maxWidth: 1160,
+  boxShadow: '0 1px 3px rgba(0, 0, 0, 0.06)',
+};
+
+const sectionHeadingStyle = {
+  fontSize: 16,
+  fontWeight: 700,
+  margin: '0 0 16px',
+  color: '#111827',
+};
+
+const fieldLabelStyle = {
+  display: 'block',
+  fontSize: 12,
+  fontWeight: 600,
+  color: '#4b5563',
+  marginBottom: 6,
+};
+
+const inputStyle = {
+  width: '100%',
+  height: 40,
+  padding: '0 12px',
+  border: '1px solid #d1d5db',
+  borderRadius: 8,
+  fontSize: 14,
+  background: '#ffffff',
+  color: '#111827',
+};
+
+const primaryBtnStyle = {
+  height: 40,
+  padding: '0 18px',
+  border: 0,
+  borderRadius: 8,
+  background: '#111827',
+  color: '#ffffff',
+  fontSize: 14,
+  fontWeight: 600,
+  cursor: 'pointer',
+};
+
+const secondaryBtnStyle = {
+  height: 40,
+  padding: '0 16px',
+  border: '1px solid #d1d5db',
+  borderRadius: 8,
+  background: '#ffffff',
+  color: '#111827',
+  fontSize: 14,
+  fontWeight: 600,
+  cursor: 'pointer',
+};
+
+const smallBtnStyle = {
+  padding: '5px 10px',
+  border: '1px solid #d1d5db',
+  borderRadius: 6,
+  background: '#f9fafb',
+  color: '#111827',
+  fontSize: 12,
+  fontWeight: 600,
+  cursor: 'pointer',
+};
+
+const thStyle = {
+  textAlign: 'left',
+  padding: '12px 12px',
+  borderBottom: '1px solid #e5e7eb',
+  color: '#6b7280',
+  fontSize: 11,
+  fontWeight: 700,
+  letterSpacing: '0.06em',
+  textTransform: 'uppercase',
+  whiteSpace: 'nowrap',
+  background: '#f9fafb',
+};
+
+const tdStyle = {
+  padding: '12px 12px',
+  borderBottom: '1px solid #f3f4f6',
+  fontSize: 13,
+  color: '#111827',
+  verticalAlign: 'middle',
+};
+
+export default function AdminClient() {
+  const router = useRouter();
+  const [mounted, setMounted] = useState(false);
+  const [regs, setRegs] = useState([]);
+  const [vols, setVols] = useState([]);
+  const [eventName, setEventName] = useState('');
+  const [upi, setUpi] = useState('');
+  const [fees, setFees] = useState({
+    student: { nofood: 99, food: 199 },
+    general: { nofood: 149, food: 249 },
+  });
+  const [vc, setVc] = useState('');
+  const [vn, setVn] = useState('');
+  const [vm, setVm] = useState('');
+  const [qrMode, setQrMode] = useState('upload');
+  const [qrFiles, setQrFiles] = useState({});
+  const [qrVersion, setQrVersion] = useState(0);
+  const [qrMsg, setQrMsg] = useState('');
+  const [uploadingTier, setUploadingTier] = useState('');
+  const [ticketModal, setTicketModal] = useState(null);
+  const canvasRef = useRef(null);
+  const dialogRef = useRef(null);
+
+  const load = useCallback(async () => {
+    const res = await fetch('/api/admin/data');
+    if (res.status === 401) {
+      router.push('/login');
+      return;
+    }
+    const data = await res.json();
+    setEventName(data.cfg.event);
+    setUpi(data.cfg.upi);
+    setFees(data.cfg.fees);
+    setQrMode(data.cfg.qrMode || 'upload');
+    setQrFiles(data.cfg.qrFiles || {});
+    setQrVersion((v) => v + 1);
+    setRegs(data.regs);
+    setVols(data.vols);
+  }, [router]);
+
+  useEffect(() => {
+    setMounted(true);
+    load();
+  }, [load]);
+
+  async function postJson(url, body) {
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  }
+
+  async function saveCfg() {
+    await postJson('/api/admin/cfg', { event: eventName, upi, fees, qrMode });
+    load();
+  }
+
+  async function uploadQr(tier, file) {
+    if (!file) return;
+    setQrMsg('');
+    setUploadingTier(tier);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const r = await fetch(`/api/admin/qr/${tier}`, {
+        method: 'POST',
+        body: fd,
+      });
+      const d = await r.json();
+      if (!r.ok) {
+        setQrMsg(d.error || 'Failed to upload QR');
+      } else {
+        setQrMsg('QR updated');
+        await load();
+      }
+    } catch {
+      setQrMsg('Network error while uploading QR');
+    } finally {
+      setUploadingTier('');
+    }
+  }
+
+  async function resetQr(tier) {
+    setQrMsg('');
+    await fetch(`/api/admin/qr/${tier}`, { method: 'DELETE' });
+    await load();
+  }
+
+  async function addVol() {
+    const r = await postJson('/api/admin/volunteer', { code: vc, name: vn });
+    const d = await r.json();
+    setVm(r.ok ? '' : d.error || 'Failed to add volunteer');
+    if (r.ok) {
+      setVc('');
+      setVn('');
+      load();
+    }
+  }
+
+  async function togglePaid(uid, nextPaid) {
+    await postJson(`/api/admin/paid/${uid}`, { paid: nextPaid });
+    load();
+  }
+
+  async function logout() {
+    await postJson('/api/logout', {});
+    router.push('/login');
+    router.refresh();
+  }
+
+  async function openTicket(uid, phone) {
+    const res = await fetch(`/api/ticket/${uid}`);
+    const t = await res.json();
+    const img = new Image();
+    img.onload = () => {
+      const c = canvasRef.current;
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      c.width = 480;
+      c.height = 600;
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, 480, 600);
+      ctx.drawImage(img, 40, 40, 400, 400);
+      ctx.fillStyle = '#111827';
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 30px system-ui,sans-serif';
+      ctx.fillText(t.name, 240, 490, 420);
+      ctx.font = '24px system-ui,sans-serif';
+      ctx.fillText(t.uid, 240, 530);
+      ctx.fillText(
+        eventName + (t.paid ? '' : ' (payment pending)'),
+        240,
+        568,
+        420
+      );
+      setTicketModal({
+        dataUrl: c.toDataURL('image/png'),
+        filename: `${t.uid}.png`,
+        waHref: `https://wa.me/${phone.length === 10 ? '91' + phone : phone}`,
+      });
+      dialogRef.current?.showModal();
+    };
+    img.src = t.qr;
+  }
+
+  const paidRegs = regs.filter((r) => r.paid);
+  const totalVerified = paidRegs.reduce((sum, r) => sum + r.amount, 0);
+  const checkedInCount = regs.filter((r) => r.checked_in).length;
+
+  const stats = [
+    { label: 'Registrations', value: regs.length },
+    { label: 'Paid', value: paidRegs.length },
+    { label: 'Verified Revenue', value: `₹${totalVerified}` },
+    { label: 'Checked In', value: checkedInCount },
+  ];
+
+  if (!mounted) {
+    return (
+      <div
+        style={{
+          minHeight: '100vh',
+          margin: '-24px -16px -48px',
+          padding: '24px 16px 48px',
+          background: '#f3f4f6',
+          color: '#111827',
+        }}
+      />
+    );
+  }
+
+  return (
+    <div
+      style={{
+        minHeight: '100vh',
+        margin: '-24px -16px -48px',
+        padding: '24px 16px 48px',
+        background: '#f3f4f6',
+        color: '#111827',
+      }}
+    >
+      <main style={{ maxWidth: 1160, margin: '0 auto' }}>
+        {/* Header & Stats */}
+        <section style={cardStyle}>
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 16,
+              marginBottom: 20,
+            }}
+          >
+            <div>
+              <div
+                style={{
+                  fontSize: 12,
+                  fontWeight: 600,
+                  letterSpacing: '0.08em',
+                  textTransform: 'uppercase',
+                  color: '#6b7280',
+                  marginBottom: 4,
+                }}
+              >
+                Admin Portal
+              </div>
+              <h1 style={{ fontSize: 24, fontWeight: 700, margin: 0, color: '#111827' }}>
+                Dashboard
+              </h1>
+            </div>
+
+            <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+              <Link
+                href="/scan"
+                style={{
+                  ...primaryBtnStyle,
+                  textDecoration: 'none',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                }}
+              >
+                Open Entry Scanner
+              </Link>
+              <button style={secondaryBtnStyle} onClick={logout}>
+                Log out
+              </button>
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+              gap: 12,
+            }}
+          >
+            {stats.map((s) => (
+              <div
+                key={s.label}
+                style={{
+                  padding: '14px 16px',
+                  borderRadius: 10,
+                  background: '#f9fafb',
+                  border: '1px solid #e5e7eb',
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 600,
+                    letterSpacing: '0.06em',
+                    textTransform: 'uppercase',
+                    color: '#6b7280',
+                    marginBottom: 4,
+                  }}
+                >
+                  {s.label}
+                </div>
+                <div
+                  style={{
+                    fontSize: 24,
+                    fontWeight: 700,
+                    lineHeight: 1.1,
+                    color: '#111827',
+                  }}
+                >
+                  {s.value}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Event & Fees */}
+        <section style={cardStyle}>
+          <h2 style={sectionHeadingStyle}>Event &amp; Fees</h2>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+              gap: 14,
+              alignItems: 'end',
+            }}
+          >
+            <div>
+              <label style={fieldLabelStyle}>Event name</label>
+              <input
+                style={inputStyle}
+                value={eventName}
+                onChange={(e) => setEventName(e.target.value)}
+              />
+            </div>
+            <div>
+              <label style={fieldLabelStyle}>UPI ID</label>
+              <input
+                style={inputStyle}
+                value={upi}
+                onChange={(e) => setUpi(e.target.value)}
+              />
+            </div>
+            {[
+              ['student', 'nofood', 'Student (No food)'],
+              ['student', 'food', 'Student (With food)'],
+              ['general', 'nofood', 'General (No food)'],
+              ['general', 'food', 'General (With food)'],
+            ].map(([cat, key, label]) => (
+              <div key={`${cat}_${key}`}>
+                <label style={fieldLabelStyle}>{label}</label>
+                <input
+                  type="number"
+                  style={inputStyle}
+                  value={fees[cat][key]}
+                  onChange={(e) =>
+                    setFees((prev) => ({
+                      ...prev,
+                      [cat]: { ...prev[cat], [key]: Number(e.target.value) },
+                    }))
+                  }
+                />
+              </div>
+            ))}
+          </div>
+          <div style={{ marginTop: 16, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <label style={{ ...fieldLabelStyle, marginBottom: 0 }}>Payment QR Mode</label>
+              <select
+                style={{ ...inputStyle, width: 260 }}
+                value={qrMode}
+                onChange={(e) => setQrMode(e.target.value)}
+              >
+                <option value="upload">Uploaded QR Images</option>
+                <option value="upi">Direct UPI QR (Auto from UPI ID &amp; Amount)</option>
+              </select>
+            </div>
+            <button style={primaryBtnStyle} onClick={saveCfg}>
+              Save Changes
+            </button>
+          </div>
+        </section>
+
+        {/* Payment QR Codes */}
+        <section style={cardStyle}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, gap: 12, flexWrap: 'wrap' }}>
+            <h2 style={{ ...sectionHeadingStyle, margin: 0 }}>Payment QR Codes</h2>
+            {qrMsg && (
+              <span style={{ fontSize: 13, fontWeight: 600, color: '#047857' }}>
+                {qrMsg}
+              </span>
+            )}
+          </div>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+              gap: 14,
+            }}
+          >
+            {[
+              ['student', 'nofood', 'Student • No food'],
+              ['student', 'food', 'Student • With food'],
+              ['general', 'nofood', 'General • No food'],
+              ['general', 'food', 'General • With food'],
+            ].map(([cat, key, label]) => {
+              const tier = `${cat}-${key}`;
+              const hasCustom = Boolean(qrFiles[tier]);
+              if (!mounted) {
+    return (
+      <div
+        style={{
+          minHeight: '100vh',
+          margin: '-24px -16px -48px',
+          padding: '24px 16px 48px',
+          background: '#f3f4f6',
+          color: '#111827',
+        }}
+      />
+    );
+  }
+
+  return (
+                <div
+                  key={tier}
+                  style={{
+                    padding: 16,
+                    borderRadius: 10,
+                    background: '#f9fafb',
+                    border: '1px solid #e5e7eb',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: 10,
+                    textAlign: 'center',
+                  }}
+                >
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: '#111827' }}>
+                      {label}
+                    </div>
+                    <div style={{ fontSize: 12, color: '#6b7280', marginTop: 2 }}>
+                      Amount: <strong style={{ color: '#111827' }}>₹{fees[cat][key]}</strong>
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      padding: 8,
+                      borderRadius: 8,
+                      background: '#ffffff',
+                      border: '1px solid #e5e7eb',
+                    }}
+                  >
+                    <img
+                      src={`/api/qr/${tier}?v=${qrVersion}`}
+                      alt={`${label} QR`}
+                      style={{ width: 120, height: 120, objectFit: 'contain', display: 'block' }}
+                    />
+                  </div>
+
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
+                    <label
+                      style={{
+                        ...smallBtnStyle,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        cursor: uploadingTier === tier ? 'wait' : 'pointer',
+                      }}
+                    >
+                      {uploadingTier === tier ? 'Uploading...' : 'Upload QR'}
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        style={{ display: 'none' }}
+                        disabled={uploadingTier === tier}
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) uploadQr(tier, f);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                    {hasCustom && (
+                      <button
+                        type="button"
+                        style={smallBtnStyle}
+                        onClick={() => resetQr(tier)}
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Volunteers */}
+        <section style={cardStyle}>
+          <h2 style={sectionHeadingStyle}>Volunteers</h2>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+              gap: 14,
+              alignItems: 'end',
+              maxWidth: 640,
+            }}
+          >
+            <div>
+              <label style={fieldLabelStyle}>Referral code</label>
+              <input
+                style={inputStyle}
+                placeholder="e.g. VOL01"
+                value={vc}
+                onChange={(e) => setVc(e.target.value)}
+              />
+            </div>
+            <div>
+              <label style={fieldLabelStyle}>Volunteer name</label>
+              <input
+                style={inputStyle}
+                placeholder="Full name"
+                value={vn}
+                onChange={(e) => setVn(e.target.value)}
+              />
+            </div>
+            <button style={primaryBtnStyle} onClick={addVol}>
+              Add Volunteer
+            </button>
+          </div>
+          {vm && (
+            <div style={{ marginTop: 10, color: '#dc2626', fontSize: 13 }}>
+              {vm}
+            </div>
+          )}
+          <div style={{ overflowX: 'auto', marginTop: 18 }}>
+            <table style={{ borderCollapse: 'collapse', width: '100%', minWidth: 460 }}>
+              <thead>
+                <tr>
+                  <th style={thStyle}>Code</th>
+                  <th style={thStyle}>Name</th>
+                  <th style={thStyle}>Points</th>
+                </tr>
+              </thead>
+              <tbody>
+                {vols.length === 0 ? (
+                  <tr>
+                    <td colSpan={3} style={{ ...tdStyle, color: '#6b7280' }}>
+                      No volunteers added yet.
+                    </td>
+                  </tr>
+                ) : (
+                  vols.map((v) => (
+                    <tr key={v.code}>
+                      <td style={{ ...tdStyle, fontWeight: 600 }}>{v.code}</td>
+                      <td style={tdStyle}>{v.name}</td>
+                      <td style={tdStyle}>{v.points}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {/* Registrations */}
+        <section style={cardStyle}>
+          <h2 style={sectionHeadingStyle}>Registrations</h2>
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ borderCollapse: 'collapse', width: '100%', minWidth: 1040 }}>
+              <thead>
+                <tr>
+                  {[
+                    'ID',
+                    'Type',
+                    'Attendee',
+                    'Phone',
+                    'Place',
+                    'College / Role',
+                    'Food',
+                    'Amount',
+                    'Txn ID',
+                    'Referral',
+                    'ID Photo',
+                    'Payment',
+                    'Entry',
+                    'Ticket',
+                  ].map((h) => (
+                    <th key={h} style={thStyle}>
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {regs.length === 0 ? (
+                  <tr>
+                    <td colSpan={14} style={{ ...tdStyle, color: '#6b7280' }}>
+                      No registrations yet.
+                    </td>
+                  </tr>
+                ) : (
+                  regs.map((r) => (
+                    <tr key={r.uid}>
+                      <td style={{ ...tdStyle, whiteSpace: 'nowrap', fontWeight: 600 }}>
+                        {r.uid}
+                      </td>
+                      <td
+                        style={{
+                          ...tdStyle,
+                          whiteSpace: 'nowrap',
+                          textTransform: 'capitalize',
+                        }}
+                      >
+                        {r.category}
+                      </td>
+                      <td style={tdStyle}>
+                        <div style={{ fontWeight: 600 }}>{r.name}</div>
+                        <div style={{ color: '#6b7280', fontSize: 12 }}>
+                          {r.email}
+                        </div>
+                      </td>
+                      <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>{r.phone}</td>
+                      <td style={tdStyle}>{r.place}</td>
+                      <td style={tdStyle}>{r.college || r.occupation}</td>
+                      <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
+                        {r.food ? 'Yes' : 'No'}
+                      </td>
+                      <td style={{ ...tdStyle, whiteSpace: 'nowrap', fontWeight: 600 }}>
+                        ₹{r.amount}
+                      </td>
+                      <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>{r.txn}</td>
+                      <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
+                        {r.referral || '—'}
+                      </td>
+                      <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
+                        {r.photo ? (
+                          <a
+                            href={`/api/admin/photo/${encodeURIComponent(r.photo)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ color: '#111827', fontWeight: 600 }}
+                          >
+                            View
+                          </a>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
+                        <div
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 8,
+                          }}
+                        >
+                          <button
+                            style={smallBtnStyle}
+                            onClick={() => togglePaid(r.uid, r.paid ? 0 : 1)}
+                          >
+                            {r.paid ? 'Mark unpaid' : 'Mark paid'}
+                          </button>
+                          <span
+                            style={{
+                              color: r.paid ? '#047857' : '#b45309',
+                              fontWeight: 600,
+                              fontSize: 12,
+                            }}
+                          >
+                            {r.paid ? 'Paid' : 'Pending'}
+                          </span>
+                        </div>
+                      </td>
+                      <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
+                        {r.checked_in
+                          ? 'Checked in ' +
+                            new Date(r.checked_at).toLocaleString()
+                          : 'Not yet'}
+                      </td>
+                      <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
+                        <button
+                          style={smallBtnStyle}
+                          onClick={() => openTicket(r.uid, r.phone)}
+                        >
+                          Ticket
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <dialog
+          ref={dialogRef}
+          style={{
+            border: '1px solid #e5e7eb',
+            borderRadius: 14,
+            padding: 20,
+            textAlign: 'center',
+            background: '#ffffff',
+            color: '#111827',
+          }}
+        >
+          <canvas
+            ref={canvasRef}
+            style={{ width: 300, maxWidth: '100%', borderRadius: 8 }}
+          />
+          <p style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 14 }}>
+            {ticketModal && (
+              <>
+                <a href={ticketModal.dataUrl} download={ticketModal.filename}>
+                  <button type="button" style={primaryBtnStyle}>
+                    Download PNG
+                  </button>
+                </a>
+                <a
+                  href={ticketModal.waHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <button type="button" style={secondaryBtnStyle}>
+                    Open WhatsApp
+                  </button>
+                </a>
+              </>
+            )}
+            <button
+              type="button"
+              style={secondaryBtnStyle}
+              onClick={() => dialogRef.current?.close()}
+            >
+              Close
+            </button>
+          </p>
+        </dialog>
+      </main>
+    </div>
+  );
+}
