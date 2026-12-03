@@ -66,16 +66,16 @@ export async function POST(request) {
 
     const phone = T('phone', 20).replace(/\D/g, '');
     const email = T('email', 120).toLowerCase();
-    const txn = T('txn', 60);
+    const txn = T('txn', 20);
 
-    if (phone.length < 10 || phone.length > 13) {
-      return bad('Enter a valid phone number');
+    if (!/^\d{10}$/.test(phone)) {
+      return bad('Enter a valid 10-digit phone number');
     }
     if (!/^\S+@\S+\.\S+$/.test(email)) {
       return bad('Enter a valid email');
     }
-    if (txn.length < 6) {
-      return bad('Enter a valid UPI transaction ID');
+    if (!/^[A-Za-z0-9]{6,12}$/.test(txn)) {
+      return bad('Enter a valid UPI transaction ID (6 to 12 characters)');
     }
 
     const pool = await getPool();

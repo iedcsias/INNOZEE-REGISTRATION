@@ -136,8 +136,165 @@ export default function RegisterPage() {
       setTicketShareMessage('Ticket details copied.');
     } catch (error) {
       if (error.name === 'AbortError') return;
-      setTicketShareMessage('Could not share the ticket. You can still save it as a PDF.');
+      setTicketShareMessage('Could not share the ticket. You can still download it as JPEG.');
     }
+  }
+
+  function downloadTicketJpeg() {
+    if (!ticket) return;
+    const img = new Image();
+    img.onload = () => {
+      const W = 900;
+      const H = 1140;
+      const c = document.createElement('canvas');
+      c.width = W;
+      c.height = H;
+      const ctx = c.getContext('2d');
+
+      // Outer background
+      ctx.fillStyle = '#0b190f';
+      ctx.fillRect(0, 0, W, H);
+
+      // Ticket card rounded rect
+      const pad = 36;
+      const cw = W - pad * 2;
+      const ch = H - pad * 2;
+      const r = 36;
+      const grad = ctx.createLinearGradient(pad, pad, W - pad, H - pad);
+      grad.addColorStop(0, '#f8fbf6');
+      grad.addColorStop(1, '#e5ede3');
+
+      ctx.beginPath();
+      ctx.roundRect(pad, pad, cw, ch, r);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+      ctx.stroke();
+
+      const x0 = pad + 48;
+      const maxW = cw - 96;
+
+      // Brand header
+      ctx.fillStyle = '#354739';
+      ctx.font = 'bold 20px system-ui, sans-serif';
+      ctx.fillText('IEDC SIAS × MYBF', x0, pad + 64);
+
+      // Event title
+      ctx.fillStyle = '#142017';
+      ctx.font = 'bold 52px system-ui, sans-serif';
+      ctx.fillText(cfg?.event || 'INNOZEE 2026', x0, pad + 144, maxW);
+
+      // Subtitle
+      ctx.fillStyle = '#68766b';
+      ctx.font = '600 26px system-ui, sans-serif';
+      ctx.fillText('Hustle Horizon · Entry pass', x0, pad + 188, maxW);
+
+      // Details grid
+      const drawField = (label, value, x, y, w) => {
+        ctx.fillStyle = '#758076';
+        ctx.font = '600 18px system-ui, sans-serif';
+        ctx.fillText(label.toUpperCase(), x, y);
+        ctx.fillStyle = '#18251b';
+        ctx.font = 'bold 26px system-ui, sans-serif';
+        ctx.fillText(value, x, y + 34, w);
+      };
+
+      const col2 = x0 + maxW / 2 + 12;
+      const colW = maxW / 2 - 16;
+      drawField('Attendee', ticket.name, x0, pad + 265, colW);
+      drawField(
+        'Pass type',
+        ticket.category === 'student' ? 'Student' : 'General',
+        col2,
+        pad + 265,
+        colW
+      );
+      drawField(
+        'Food option',
+        ticket.food ? 'With food' : 'Without food',
+        x0,
+        pad + 365,
+        colW
+      );
+      drawField('Registration fee', `₹${ticket.amount}`, col2, pad + 365, colW);
+      drawField(
+        'Venue',
+        'SAFI Institute of Advanced Study (Autonomous)',
+        x0,
+        pad + 465,
+        maxW
+      );
+      ctx.fillStyle = '#18251b';
+      ctx.font = 'bold 24px system-ui, sans-serif';
+      ctx.fillText('Vazhayur, Malappuram', x0, pad + 532, maxW);
+
+      // Perforation dashed line
+      const perfY = pad + 592;
+      ctx.save();
+      ctx.setLineDash([12, 10]);
+      ctx.strokeStyle = 'rgba(23, 36, 26, 0.32)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(pad + 16, perfY);
+      ctx.lineTo(W - pad - 16, perfY);
+      ctx.stroke();
+      ctx.restore();
+
+      // QR box
+      const qrSize = 270;
+      const qrX = x0;
+      const qrY = perfY + 46;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.roundRect(qrX, qrY, qrSize, qrSize, 22);
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#e6e9e4';
+      ctx.stroke();
+      ctx.drawImage(img, qrX + 16, qrY + 16, qrSize - 32, qrSize - 32);
+
+      // Entry info next to QR
+      const infoX = qrX + qrSize + 36;
+      const infoW = W - pad - 48 - infoX;
+      ctx.fillStyle = '#758076';
+      ctx.font = '600 18px system-ui, sans-serif';
+      ctx.fillText('ADMIT ONE', infoX, qrY + 54);
+      ctx.fillStyle = '#111b14';
+      ctx.font = 'bold 38px system-ui, sans-serif';
+      ctx.fillText(ticket.name, infoX, qrY + 104, infoW);
+
+      ctx.fillStyle = '#758076';
+      ctx.font = '600 18px system-ui, sans-serif';
+      ctx.fillText('TICKET ID', infoX, qrY + 170);
+      ctx.fillStyle = '#354739';
+      ctx.font = 'bold 28px monospace';
+      ctx.fillText(ticket.uid, infoX, qrY + 210, infoW);
+
+      // Footer
+      ctx.strokeStyle = 'rgba(23, 36, 26, 0.12)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x0, H - pad - 82);
+      ctx.lineTo(W - pad - 48, H - pad - 82);
+      ctx.stroke();
+
+      ctx.fillStyle = '#68766b';
+      ctx.font = '600 18px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(
+        'Scan this code at entry · Keep your ticket ID for assistance',
+        W / 2,
+        H - pad - 42,
+        maxW
+      );
+
+      const link = document.createElement('a');
+      link.download = `${ticket.uid}.jpg`;
+      link.href = c.toDataURL('image/jpeg', 0.94);
+      link.click();
+    };
+    img.src = ticket.qr;
   }
 
   async function handleSubmit(e) {
@@ -371,8 +528,15 @@ export default function RegisterPage() {
                     <input
                       name="phone"
                       type="tel"
+                      inputMode="numeric"
+                      maxLength={10}
+                      pattern="\d{10}"
+                      title="Enter a valid 10-digit phone number"
                       placeholder="10-digit mobile"
                       required
+                      onInput={(e) => {
+                        e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10);
+                      }}
                       className="innozee-input"
                     />
                   </div>
@@ -528,7 +692,13 @@ export default function RegisterPage() {
                 <input
                   name="txn"
                   required
+                  maxLength={12}
+                  pattern="[A-Za-z0-9]{6,12}"
+                  title="Enter a valid UPI transaction ID (6 to 12 characters)"
                   placeholder="Enter 12-digit UTR / transaction ID"
+                  onInput={(e) => {
+                    e.target.value = e.target.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 12);
+                  }}
                   className="innozee-input"
                 />
               </div>
@@ -629,7 +799,7 @@ export default function RegisterPage() {
                 </div>
 
                 <div className="ticket-card-footer">
-                  Scan this code at entry · Keep your ticket ID for assistance
+                  Present this ticket at entry · Keep a JPEG or screenshot saved
                 </div>
               </div>
             </article>
@@ -638,9 +808,9 @@ export default function RegisterPage() {
               <button
                 type="button"
                 className="innozee-btn"
-                onClick={() => window.print()}
+                onClick={downloadTicketJpeg}
               >
-                Save ticket as PDF
+                Download ticket (JPEG)
               </button>
               <button
                 type="button"
@@ -655,6 +825,22 @@ export default function RegisterPage() {
                 {ticketShareMessage}
               </p>
             )}
+            <p
+              style={{
+                margin: 0,
+                padding: '10px 14px',
+                borderRadius: 10,
+                background: 'rgba(183, 226, 78, 0.1)',
+                border: '1px solid var(--line)',
+                color: 'var(--ink)',
+                fontSize: 13,
+                lineHeight: 1.5,
+              }}
+            >
+              <strong style={{ color: 'var(--lime)' }}>Important:</strong>{' '}
+              Please download this ticket as a JPEG or take a screenshot. You
+              must present it at the gate for entry.
+            </p>
             {!ticket.paid && (
               <p className="ticket-payment-note">
                 Payment verification is handled by the event team.
