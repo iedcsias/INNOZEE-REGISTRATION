@@ -144,161 +144,176 @@ export default function RegisterPage() {
     }
   }
 
-  function downloadTicketJpeg() {
-    if (!ticket) return;
-    const img = new Image();
-    img.onload = () => {
-      const W = 900;
-      const H = 1140;
-      const c = document.createElement('canvas');
-      c.width = W;
-      c.height = H;
-      const ctx = c.getContext('2d');
+  function renderTicketJpegBlob(t) {
+    return new Promise((resolve, reject) => {
+      if (!t) return reject(new Error('No ticket'));
+      const img = new Image();
+      img.onload = () => {
+        const W = 900;
+        const H = 1140;
+        const c = document.createElement('canvas');
+        c.width = W;
+        c.height = H;
+        const ctx = c.getContext('2d');
 
-      // Outer background
-      ctx.fillStyle = '#0b190f';
-      ctx.fillRect(0, 0, W, H);
+        // Outer background
+        ctx.fillStyle = '#0b190f';
+        ctx.fillRect(0, 0, W, H);
 
-      // Ticket card rounded rect
-      const pad = 36;
-      const cw = W - pad * 2;
-      const ch = H - pad * 2;
-      const r = 36;
-      const grad = ctx.createLinearGradient(pad, pad, W - pad, H - pad);
-      grad.addColorStop(0, '#f8fbf6');
-      grad.addColorStop(1, '#e5ede3');
+        // Ticket card rounded rect
+        const pad = 36;
+        const cw = W - pad * 2;
+        const ch = H - pad * 2;
+        const r = 36;
+        const grad = ctx.createLinearGradient(pad, pad, W - pad, H - pad);
+        grad.addColorStop(0, '#f8fbf6');
+        grad.addColorStop(1, '#e5ede3');
 
-      ctx.beginPath();
-      ctx.roundRect(pad, pad, cw, ch, r);
-      ctx.fillStyle = grad;
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-      ctx.stroke();
+        ctx.beginPath();
+        ctx.roundRect(pad, pad, cw, ch, r);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        ctx.stroke();
 
-      const x0 = pad + 48;
-      const maxW = cw - 96;
+        const x0 = pad + 48;
+        const maxW = cw - 96;
 
-      // Brand header
-      ctx.fillStyle = '#354739';
-      ctx.font = 'bold 20px system-ui, sans-serif';
-      ctx.fillText('IEDC SIAS × MYBF', x0, pad + 64);
+        // Brand header
+        ctx.fillStyle = '#354739';
+        ctx.font = 'bold 20px system-ui, sans-serif';
+        ctx.fillText('IEDC SIAS × MYBF', x0, pad + 64);
 
-      // Event title
-      ctx.fillStyle = '#142017';
-      ctx.font = 'bold 52px system-ui, sans-serif';
-      ctx.fillText(cfg?.event || 'INNOZEE 2026', x0, pad + 144, maxW);
+        // Event title
+        ctx.fillStyle = '#142017';
+        ctx.font = 'bold 52px system-ui, sans-serif';
+        ctx.fillText(cfg?.event || 'INNOZEE 2026', x0, pad + 144, maxW);
 
-      // Subtitle
-      ctx.fillStyle = '#68766b';
-      ctx.font = '600 26px system-ui, sans-serif';
-      ctx.fillText('Hustle Horizon · Entry pass', x0, pad + 188, maxW);
+        // Subtitle
+        ctx.fillStyle = '#68766b';
+        ctx.font = '600 26px system-ui, sans-serif';
+        ctx.fillText('Hustle Horizon · Entry pass', x0, pad + 188, maxW);
 
-      // Details grid
-      const drawField = (label, value, x, y, w) => {
+        // Details grid
+        const drawField = (label, value, x, y, w) => {
+          ctx.fillStyle = '#758076';
+          ctx.font = '600 18px system-ui, sans-serif';
+          ctx.fillText(label.toUpperCase(), x, y);
+          ctx.fillStyle = '#18251b';
+          ctx.font = 'bold 26px system-ui, sans-serif';
+          ctx.fillText(value, x, y + 34, w);
+        };
+
+        const col2 = x0 + maxW / 2 + 12;
+        const colW = maxW / 2 - 16;
+        drawField('Attendee', t.name, x0, pad + 265, colW);
+        drawField(
+          'Pass type',
+          t.category === 'student' ? 'Student' : 'General',
+          col2,
+          pad + 265,
+          colW
+        );
+        drawField(
+          'Food option',
+          t.food ? 'With food' : 'Without food',
+          x0,
+          pad + 365,
+          colW
+        );
+        drawField('Registration fee', `₹${t.amount}`, col2, pad + 365, colW);
+        drawField(
+          'Venue',
+          'SAFI Institute of Advanced Study (Autonomous)',
+          x0,
+          pad + 465,
+          maxW
+        );
+        ctx.fillStyle = '#18251b';
+        ctx.font = 'bold 24px system-ui, sans-serif';
+        ctx.fillText('Vazhayur, Malappuram', x0, pad + 532, maxW);
+
+        // Perforation dashed line
+        const perfY = pad + 592;
+        ctx.save();
+        ctx.setLineDash([12, 10]);
+        ctx.strokeStyle = 'rgba(23, 36, 26, 0.32)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(pad + 16, perfY);
+        ctx.lineTo(W - pad - 16, perfY);
+        ctx.stroke();
+        ctx.restore();
+
+        // QR box
+        const qrSize = 270;
+        const qrX = x0;
+        const qrY = perfY + 46;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.roundRect(qrX, qrY, qrSize, qrSize, 22);
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#e6e9e4';
+        ctx.stroke();
+        ctx.drawImage(img, qrX + 16, qrY + 16, qrSize - 32, qrSize - 32);
+
+        // Entry info next to QR
+        const infoX = qrX + qrSize + 36;
+        const infoW = W - pad - 48 - infoX;
         ctx.fillStyle = '#758076';
         ctx.font = '600 18px system-ui, sans-serif';
-        ctx.fillText(label.toUpperCase(), x, y);
-        ctx.fillStyle = '#18251b';
-        ctx.font = 'bold 26px system-ui, sans-serif';
-        ctx.fillText(value, x, y + 34, w);
+        ctx.fillText('ADMIT ONE', infoX, qrY + 54);
+        ctx.fillStyle = '#111b14';
+        ctx.font = 'bold 38px system-ui, sans-serif';
+        ctx.fillText(t.name, infoX, qrY + 104, infoW);
+
+        ctx.fillStyle = '#758076';
+        ctx.font = '600 18px system-ui, sans-serif';
+        ctx.fillText('TICKET ID', infoX, qrY + 170);
+        ctx.fillStyle = '#354739';
+        ctx.font = 'bold 28px monospace';
+        ctx.fillText(t.uid, infoX, qrY + 210, infoW);
+
+        // Footer
+        ctx.strokeStyle = 'rgba(23, 36, 26, 0.12)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x0, H - pad - 82);
+        ctx.lineTo(W - pad - 48, H - pad - 82);
+        ctx.stroke();
+
+        ctx.fillStyle = '#68766b';
+        ctx.font = '600 18px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(
+          'Scan this code at entry · Keep your ticket ID for assistance',
+          W / 2,
+          H - pad - 42,
+          maxW
+        );
+
+        c.toBlob(
+          (blob) => (blob ? resolve(blob) : reject(new Error('Blob failed'))),
+          'image/jpeg',
+          0.94
+        );
       };
+      img.onerror = () => reject(new Error('QR load failed'));
+      img.src = t.qr;
+    });
+  }
 
-      const col2 = x0 + maxW / 2 + 12;
-      const colW = maxW / 2 - 16;
-      drawField('Attendee', ticket.name, x0, pad + 265, colW);
-      drawField(
-        'Pass type',
-        ticket.category === 'student' ? 'Student' : 'General',
-        col2,
-        pad + 265,
-        colW
-      );
-      drawField(
-        'Food option',
-        ticket.food ? 'With food' : 'Without food',
-        x0,
-        pad + 365,
-        colW
-      );
-      drawField('Registration fee', `₹${ticket.amount}`, col2, pad + 365, colW);
-      drawField(
-        'Venue',
-        'SAFI Institute of Advanced Study (Autonomous)',
-        x0,
-        pad + 465,
-        maxW
-      );
-      ctx.fillStyle = '#18251b';
-      ctx.font = 'bold 24px system-ui, sans-serif';
-      ctx.fillText('Vazhayur, Malappuram', x0, pad + 532, maxW);
-
-      // Perforation dashed line
-      const perfY = pad + 592;
-      ctx.save();
-      ctx.setLineDash([12, 10]);
-      ctx.strokeStyle = 'rgba(23, 36, 26, 0.32)';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(pad + 16, perfY);
-      ctx.lineTo(W - pad - 16, perfY);
-      ctx.stroke();
-      ctx.restore();
-
-      // QR box
-      const qrSize = 270;
-      const qrX = x0;
-      const qrY = perfY + 46;
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.roundRect(qrX, qrY, qrSize, qrSize, 22);
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = '#e6e9e4';
-      ctx.stroke();
-      ctx.drawImage(img, qrX + 16, qrY + 16, qrSize - 32, qrSize - 32);
-
-      // Entry info next to QR
-      const infoX = qrX + qrSize + 36;
-      const infoW = W - pad - 48 - infoX;
-      ctx.fillStyle = '#758076';
-      ctx.font = '600 18px system-ui, sans-serif';
-      ctx.fillText('ADMIT ONE', infoX, qrY + 54);
-      ctx.fillStyle = '#111b14';
-      ctx.font = 'bold 38px system-ui, sans-serif';
-      ctx.fillText(ticket.name, infoX, qrY + 104, infoW);
-
-      ctx.fillStyle = '#758076';
-      ctx.font = '600 18px system-ui, sans-serif';
-      ctx.fillText('TICKET ID', infoX, qrY + 170);
-      ctx.fillStyle = '#354739';
-      ctx.font = 'bold 28px monospace';
-      ctx.fillText(ticket.uid, infoX, qrY + 210, infoW);
-
-      // Footer
-      ctx.strokeStyle = 'rgba(23, 36, 26, 0.12)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(x0, H - pad - 82);
-      ctx.lineTo(W - pad - 48, H - pad - 82);
-      ctx.stroke();
-
-      ctx.fillStyle = '#68766b';
-      ctx.font = '600 18px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(
-        'Scan this code at entry · Keep your ticket ID for assistance',
-        W / 2,
-        H - pad - 42,
-        maxW
-      );
-
-      const link = document.createElement('a');
-      link.download = `${ticket.uid}.jpg`;
-      link.href = c.toDataURL('image/jpeg', 0.94);
-      link.click();
-    };
-    img.src = ticket.qr;
+  async function downloadTicketJpeg() {
+    if (!ticket) return;
+    const blob = await renderTicketJpegBlob(ticket);
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.download = `${ticket.uid}.jpg`;
+    link.href = url;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   async function handleSubmit(e) {
@@ -314,6 +329,11 @@ export default function RegisterPage() {
         const shrunk = await shrinkImage(photo);
         fd.set('photo', shrunk, 'id.jpg');
       }
+      const payPhoto = fd.get('payment_photo');
+      if (payPhoto && typeof payPhoto === 'object' && payPhoto.size > 0) {
+        const shrunkPay = await shrinkImage(payPhoto);
+        fd.set('payment_photo', shrunkPay, 'payment.jpg');
+      }
 
       const r = await fetch('/api/register', { method: 'POST', body: fd });
       const d = await r.json();
@@ -326,6 +346,17 @@ export default function RegisterPage() {
       const tRes = await fetch('/api/ticket/' + d.uid);
       const t = await tRes.json();
       setTicket(t);
+
+      renderTicketJpegBlob(t)
+        .then((blob) => {
+          const emailFd = new FormData();
+          emailFd.append('ticket', blob, `${d.uid}.jpg`);
+          return fetch(`/api/ticket/${d.uid}/email`, {
+            method: 'POST',
+            body: emailFd,
+          });
+        })
+        .catch(() => {});
     } catch {
       setErr('Network problem, please try again');
       setSubmitting(false);
@@ -742,6 +773,17 @@ export default function RegisterPage() {
                   onInput={(e) => {
                     e.target.value = e.target.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 12);
                   }}
+                  className="innozee-input"
+                />
+              </div>
+
+              <div>
+                <label style={labelStyle}>Payment Screenshot</label>
+                <input
+                  name="payment_photo"
+                  type="file"
+                  accept="image/*"
+                  required
                   className="innozee-input"
                 />
               </div>

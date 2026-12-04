@@ -673,6 +673,7 @@ export default function AdminClient() {
                     'Txn ID',
                     'Referral',
                     'ID Photo',
+                    'Payment SS',
                     'Payment',
                     'Entry',
                     'Ticket',
@@ -708,7 +709,7 @@ export default function AdminClient() {
                   if (filteredRegs.length === 0) {
                     return (
                       <tr>
-                        <td colSpan={14} style={{ ...tdStyle, color: '#6b7280' }}>
+                        <td colSpan={15} style={{ ...tdStyle, color: '#6b7280' }}>
                           {regs.length === 0
                             ? 'No registrations yet.'
                             : 'No matching registrations.'}
@@ -754,6 +755,20 @@ export default function AdminClient() {
                         {r.photo ? (
                           <a
                             href={`/api/admin/photo/${encodeURIComponent(r.photo)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ color: '#111827', fontWeight: 600 }}
+                          >
+                            View
+                          </a>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
+                        {r.payment_photo ? (
+                          <a
+                            href={`/api/admin/photo/${encodeURIComponent(r.payment_photo)}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             style={{ color: '#111827', fontWeight: 600 }}

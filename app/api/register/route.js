@@ -64,6 +64,21 @@ export async function POST(request) {
       photoMime = detectedMime;
     }
 
+    const payFile = fd.get('payment_photo');
+    const hasPayFile = payFile && typeof payFile === 'object' && payFile.size > 0;
+    if (!hasPayFile) {
+      return bad('Upload your payment screenshot as a JPG, PNG or WebP image');
+    }
+    if (payFile.size > MAX_FILE_SIZE) {
+      return bad('Payment screenshot must be under 3 MB');
+    }
+    const payBuffer = Buffer.from(await payFile.arrayBuffer());
+    const detectedPayMime = detectImageMime(payBuffer);
+    if (!detectedPayMime || !EXT[detectedPayMime]) {
+      return bad('Upload your payment screenshot as a valid JPG, PNG or WebP image');
+    }
+    const payExt = EXT[detectedPayMime];
+
     const phone = T('phone', 20).replace(/\D/g, '');
     const email = T('email', 120).toLowerCase();
     const txn = T('txn', 20);
@@ -102,14 +117,16 @@ export async function POST(request) {
 
     let uid = null;
     let photo = null;
+    let paymentPhoto = null;
 
     for (let attempt = 0; attempt < 5; attempt++) {
       uid = 'EVT-' + crypto.randomBytes(3).toString('hex').toUpperCase();
       photo = photoExt ? `${uid}.${photoExt}` : null;
+      paymentPhoto = `${uid}-pay.${payExt}`;
 
       try {
         await pool.query(
-          'INSERT INTO regs(uid,category,name,email,phone,place,college,occupation,food,referral,txn,amount,photo) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)',
+          'INSERT INTO regs(uid,category,name,email,phone,place,college,occupation,food,referral,txn,amount,photo,payment_photo) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)',
           [
             uid,
             cat,
@@ -124,6 +141,7 @@ export async function POST(request) {
             txn,
             amount,
             photo,
+            paymentPhoto,
           ]
         );
         break;
@@ -147,6 +165,11 @@ export async function POST(request) {
     if (photo && !(await putPhoto(photo, photoMime, photoBuffer))) {
       await pool.query('DELETE FROM regs WHERE uid=$1', [uid]);
       return bad('Photo upload failed, please try again', 502);
+    }
+
+    if (!(await putPhoto(paymentPhoto, detectedPayMime, payBuffer))) {
+      await pool.query('DELETE FROM regs WHERE uid=$1', [uid]);
+      return bad('Payment screenshot upload failed, please try again', 502);
     }
 
     if (ref) {
