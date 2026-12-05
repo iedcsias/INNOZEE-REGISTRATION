@@ -124,23 +124,16 @@ export default function TreasureHuntPage() {
             IEDC SIAS &amp; MYBF Presents
           </div>
 
-          <h1
+          <img
+            src="/innozee-logo.png"
+            alt="INNOZEE"
             style={{
-              fontFamily: 'var(--font-display)',
-              fontSize: 'clamp(40px, 9vw, 56px)',
-              fontWeight: 700,
-              lineHeight: 0.95,
-              letterSpacing: '0.1em',
-              margin: 0,
-              background:
-                'linear-gradient(180deg, #ffffff 15%, #c7d4ca 60%, #7d9683 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              textTransform: 'uppercase',
+              width: 'min(320px, 82vw)',
+              height: 'auto',
+              display: 'block',
+              margin: '0 auto',
             }}
-          >
-            INNOZEE
-          </h1>
+          />
 
           <div
             style={{
