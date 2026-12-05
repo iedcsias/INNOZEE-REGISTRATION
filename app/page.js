@@ -48,6 +48,7 @@ export default function RegisterPage() {
   const [cat, setCat] = useState('student');
   const [occupation, setOccupation] = useState('Business owner');
   const [food, setFood] = useState('0');
+  const [bus, setBus] = useState('0');
   const [err, setErr] = useState('');
   const [payment, setPayment] = useState(null);
   const [paymentError, setPaymentError] = useState('');
@@ -690,6 +691,31 @@ export default function RegisterPage() {
                     className="innozee-input"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label style={labelStyle}>
+                  Bus Facility (Boarding from Ramanattukara)
+                </label>
+                <select
+                  name="bus"
+                  value={bus}
+                  onChange={(e) => setBus(e.target.value)}
+                  className="innozee-input"
+                >
+                  <option
+                    value="0"
+                    style={{ background: '#0c1810', color: '#eef4ef' }}
+                  >
+                    Not needed
+                  </option>
+                  <option
+                    value="1"
+                    style={{ background: '#0c1810', color: '#eef4ef' }}
+                  >
+                    Needed (Boarding from Ramanattukara)
+                  </option>
+                </select>
               </div>
 
               <div className="payment-panel">

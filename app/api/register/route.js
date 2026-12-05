@@ -105,6 +105,7 @@ export async function POST(request) {
     const pool = await getPool();
     const cfg = await getSettings();
     const food = T('food', 5) === '1' ? 1 : 0;
+    const bus = T('bus', 5) === '1' ? 1 : 0;
     const amount = cfg.fees[cat][food ? 'food' : 'nofood'];
     const ref = T('referral', 24).toUpperCase() || null;
 
@@ -126,7 +127,7 @@ export async function POST(request) {
 
       try {
         await pool.query(
-          'INSERT INTO regs(uid,category,name,email,phone,place,college,occupation,food,referral,txn,amount,photo,payment_photo) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)',
+          'INSERT INTO regs(uid,category,name,email,phone,place,college,occupation,food,bus,referral,txn,amount,photo,payment_photo) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)',
           [
             uid,
             cat,
@@ -137,6 +138,7 @@ export async function POST(request) {
             T('college', 140),
             finalOccupation,
             food,
+            bus,
             ref,
             txn,
             amount,

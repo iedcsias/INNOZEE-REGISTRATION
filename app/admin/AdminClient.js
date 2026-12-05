@@ -116,6 +116,7 @@ export default function AdminClient() {
   const [qrMsg, setQrMsg] = useState('');
   const [uploadingTier, setUploadingTier] = useState('');
   const [search, setSearch] = useState('');
+  const [confirmVolDelete, setConfirmVolDelete] = useState(null);
   const [ticketModal, setTicketModal] = useState(null);
   const canvasRef = useRef(null);
   const dialogRef = useRef(null);
@@ -197,6 +198,22 @@ export default function AdminClient() {
     }
   }
 
+  async function deleteVol(code) {
+    setVm('');
+    const r = await fetch('/api/admin/volunteer', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      setVm(d.error || 'Failed to delete volunteer');
+    } else {
+      await load();
+    }
+    setConfirmVolDelete(null);
+  }
+
   async function togglePaid(uid, nextPaid) {
     await postJson(`/api/admin/paid/${uid}`, { paid: nextPaid });
     load();
@@ -246,12 +263,14 @@ export default function AdminClient() {
   const paidRegs = regs.filter((r) => r.paid);
   const totalVerified = paidRegs.reduce((sum, r) => sum + r.amount, 0);
   const checkedInCount = regs.filter((r) => r.checked_in).length;
+  const busNeededCount = regs.filter((r) => r.bus).length;
 
   const stats = [
     { label: 'Registrations', value: regs.length },
     { label: 'Paid', value: paidRegs.length },
     { label: 'Verified Revenue', value: `₹${totalVerified}` },
     { label: 'Checked In', value: checkedInCount },
+    { label: 'Bus Needed', value: busNeededCount },
   ];
 
   if (!mounted) {
@@ -593,19 +612,29 @@ export default function AdminClient() {
               {vm}
             </div>
           )}
-          <div style={{ overflowX: 'auto', marginTop: 18 }}>
+          <div
+            style={{
+              overflowX: 'auto',
+              overflowY: 'auto',
+              maxHeight: 260,
+              marginTop: 18,
+              border: '1px solid #e5e7eb',
+              borderRadius: 8,
+            }}
+          >
             <table style={{ borderCollapse: 'collapse', width: '100%', minWidth: 460 }}>
               <thead>
                 <tr>
-                  <th style={thStyle}>Code</th>
-                  <th style={thStyle}>Name</th>
-                  <th style={thStyle}>Points</th>
+                  <th style={{ ...thStyle, position: 'sticky', top: 0, zIndex: 1 }}>Code</th>
+                  <th style={{ ...thStyle, position: 'sticky', top: 0, zIndex: 1 }}>Name</th>
+                  <th style={{ ...thStyle, position: 'sticky', top: 0, zIndex: 1 }}>Points</th>
+                  <th style={{ ...thStyle, position: 'sticky', top: 0, zIndex: 1 }}>Action</th>
                 </tr>
               </thead>
               <tbody>
                 {vols.length === 0 ? (
                   <tr>
-                    <td colSpan={3} style={{ ...tdStyle, color: '#6b7280' }}>
+                    <td colSpan={4} style={{ ...tdStyle, color: '#6b7280' }}>
                       No volunteers added yet.
                     </td>
                   </tr>
@@ -615,6 +644,20 @@ export default function AdminClient() {
                       <td style={{ ...tdStyle, fontWeight: 600 }}>{v.code}</td>
                       <td style={tdStyle}>{v.name}</td>
                       <td style={tdStyle}>{v.points}</td>
+                      <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
+                        <button
+                          type="button"
+                          style={{
+                            ...smallBtnStyle,
+                            color: '#b91c1c',
+                            borderColor: '#fecaca',
+                            background: '#fef2f2',
+                          }}
+                          onClick={() => setConfirmVolDelete(v)}
+                        >
+                          Delete
+                        </button>
+                      </td>
                     </tr>
                   ))
                 )}
@@ -669,6 +712,7 @@ export default function AdminClient() {
                     'Place',
                     'College / Role',
                     'Food',
+                    'Bus',
                     'Amount',
                     'Txn ID',
                     'Referral',
@@ -709,7 +753,7 @@ export default function AdminClient() {
                   if (filteredRegs.length === 0) {
                     return (
                       <tr>
-                        <td colSpan={15} style={{ ...tdStyle, color: '#6b7280' }}>
+                        <td colSpan={16} style={{ ...tdStyle, color: '#6b7280' }}>
                           {regs.length === 0
                             ? 'No registrations yet.'
                             : 'No matching registrations.'}
@@ -743,6 +787,9 @@ export default function AdminClient() {
                       <td style={tdStyle}>{r.college || r.occupation}</td>
                       <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
                         {r.food ? 'Yes' : 'No'}
+                      </td>
+                      <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
+                        {r.bus ? 'Needed' : 'No'}
                       </td>
                       <td style={{ ...tdStyle, whiteSpace: 'nowrap', fontWeight: 600 }}>
                         ₹{r.amount}
@@ -825,6 +872,57 @@ export default function AdminClient() {
             </table>
           </div>
         </section>
+
+        {confirmVolDelete && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            style={{
+              position: 'fixed',
+              inset: 0,
+              background: 'rgba(17, 24, 39, 0.5)',
+              display: 'grid',
+              placeItems: 'center',
+              padding: 16,
+              zIndex: 50,
+            }}
+          >
+            <div
+              style={{
+                background: '#ffffff',
+                border: '1px solid #e5e7eb',
+                borderRadius: 12,
+                padding: 22,
+                width: '100%',
+                maxWidth: 360,
+                boxShadow: '0 20px 40px rgba(0,0,0,0.15)',
+              }}
+            >
+              <h3 style={{ margin: '0 0 8px', fontSize: 17, color: '#111827' }}>
+                Are you sure?
+              </h3>
+              <p style={{ margin: '0 0 18px', fontSize: 13, color: '#4b5563' }}>
+                Delete referral code <strong>{confirmVolDelete.code}</strong> ({confirmVolDelete.name})?
+              </p>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+                <button
+                  type="button"
+                  style={secondaryBtnStyle}
+                  onClick={() => setConfirmVolDelete(null)}
+                >
+                  No
+                </button>
+                <button
+                  type="button"
+                  style={{ ...primaryBtnStyle, background: '#dc2626' }}
+                  onClick={() => deleteVol(confirmVolDelete.code)}
+                >
+                  Yes
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         <dialog
           ref={dialogRef}
