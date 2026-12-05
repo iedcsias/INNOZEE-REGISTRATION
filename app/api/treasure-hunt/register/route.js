@@ -34,8 +34,11 @@ export async function POST(request) {
     const college = T('college', 140) || null;
     const participants = parseInt(T('participants', 5), 10);
     const member2 = T('member2', 100);
+    const member2Phone = T('member2_phone', 20).replace(/\D/g, '');
     const member3 = T('member3', 100);
+    const member3Phone = T('member3_phone', 20).replace(/\D/g, '');
     const member4 = T('member4', 100);
+    const member4Phone = T('member4_phone', 20).replace(/\D/g, '');
     const bus = T('bus', 5) === '1' ? 1 : 0;
     const txn = T('txn', 20);
     const agreed = T('agreed', 5) === '1';
@@ -53,8 +56,17 @@ export async function POST(request) {
       return bad('Each Treasure Hunt team must have 4 members');
     }
     if (!member2) return bad('Member 2 Name is required');
+    if (!/^\d{10}$/.test(member2Phone)) {
+      return bad('Enter a valid 10-digit phone number for Member 2');
+    }
     if (!member3) return bad('Member 3 Name is required');
+    if (!/^\d{10}$/.test(member3Phone)) {
+      return bad('Enter a valid 10-digit phone number for Member 3');
+    }
     if (!member4) return bad('Member 4 Name is required');
+    if (!/^\d{10}$/.test(member4Phone)) {
+      return bad('Enter a valid 10-digit phone number for Member 4');
+    }
     if (!/^[A-Za-z0-9]{6,12}$/.test(txn)) {
       return bad('Enter a valid UPI transaction ID (6 to 12 characters)');
     }
@@ -95,8 +107,8 @@ export async function POST(request) {
         await pool.query(
           `INSERT INTO treasure_hunt_regs(
             uid,team_name,leader_name,leader_phone,leader_email,place,college,
-            participants,member2,member3,member4,bus,txn,payment_photo,agreed
-          ) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,1)`,
+            participants,member2,member2_phone,member3,member3_phone,member4,member4_phone,bus,txn,payment_photo,agreed
+          ) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,1)`,
           [
             uid,
             teamName,
@@ -107,8 +119,11 @@ export async function POST(request) {
             college,
             participants,
             member2,
+            member2Phone,
             member3,
+            member3Phone,
             member4,
+            member4Phone,
             bus,
             txn,
             paymentPhoto,

@@ -265,7 +265,9 @@ export default function AdminClient() {
   const paidRegs = regs.filter((r) => r.paid);
   const totalVerified = paidRegs.reduce((sum, r) => sum + r.amount, 0);
   const checkedInCount = regs.filter((r) => r.checked_in).length;
-  const busNeededCount = regs.filter((r) => r.bus).length;
+  const busNeededCount =
+    regs.filter((r) => r.bus).length +
+    thRegs.filter((t) => t.bus).length * 4;
 
   const stats = [
     { label: 'Registrations', value: regs.length },
@@ -952,8 +954,15 @@ export default function AdminClient() {
                       </td>
                       <td style={tdStyle}>{t.place}</td>
                       <td style={tdStyle}>
-                        {[t.member2, t.member3, t.member4]
-                          .filter(Boolean)
+                        {[
+                          [t.member2, t.member2_phone],
+                          [t.member3, t.member3_phone],
+                          [t.member4, t.member4_phone],
+                        ]
+                          .filter(([name]) => Boolean(name))
+                          .map(([name, phone]) =>
+                            phone ? `${name} (${phone})` : name
+                          )
                           .join(', ')}
                       </td>
                       <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>

@@ -173,7 +173,9 @@ export default function TreasureHuntPage() {
             marginBottom: 18,
           }}
         >
-          <span className="innozee-tag">Treasure Hunt • Team Registration</span>
+          <span className="innozee-tag">
+            Treasure Hunt • Team Registration + Entry Pass
+          </span>
           <span
             style={{
               fontFamily: 'var(--font-display)',
@@ -206,7 +208,7 @@ export default function TreasureHuntPage() {
             <div style={groupHeadingStyle}>Team Details</div>
 
             <div>
-              <label style={labelStyle}>1. Team Name</label>
+              <label style={labelStyle}>Team Name</label>
               <input
                 name="team_name"
                 type="text"
@@ -217,7 +219,7 @@ export default function TreasureHuntPage() {
             </div>
 
             <div>
-              <label style={labelStyle}>2. Team Leader Name</label>
+              <label style={labelStyle}>Team Leader Name</label>
               <input
                 name="leader_name"
                 type="text"
@@ -229,7 +231,7 @@ export default function TreasureHuntPage() {
 
             <div className="form-grid-2">
               <div>
-                <label style={labelStyle}>3. Team Leader Phone</label>
+                <label style={labelStyle}>Team Leader Phone</label>
                 <input
                   name="leader_phone"
                   type="tel"
@@ -246,7 +248,7 @@ export default function TreasureHuntPage() {
                 />
               </div>
               <div>
-                <label style={labelStyle}>5. Place</label>
+                <label style={labelStyle}>Place</label>
                 <input
                   name="place"
                   type="text"
@@ -258,7 +260,7 @@ export default function TreasureHuntPage() {
             </div>
 
             <div>
-              <label style={labelStyle}>4. Team Leader Email</label>
+              <label style={labelStyle}>Team Leader Email</label>
               <input
                 name="leader_email"
                 type="email"
@@ -280,44 +282,101 @@ export default function TreasureHuntPage() {
 
             <div style={groupHeadingStyle}>Team Members</div>
 
-            <div>
-              <label style={labelStyle}>Member 2 Name</label>
-              <input
-                name="member2"
-                type="text"
-                placeholder="Enter Member 2 full name"
-                required
-                className="innozee-input"
-              />
+            <div className="form-grid-2">
+              <div>
+                <label style={labelStyle}>Member 2 Name</label>
+                <input
+                  name="member2"
+                  type="text"
+                  placeholder="Enter Member 2 full name"
+                  required
+                  className="innozee-input"
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>Member 2 Phone</label>
+                <input
+                  name="member2_phone"
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
+                  pattern="\d{10}"
+                  title="Enter a valid 10-digit phone number"
+                  placeholder="10-digit mobile"
+                  required
+                  onInput={(e) => {
+                    e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10);
+                  }}
+                  className="innozee-input"
+                />
+              </div>
             </div>
 
-            <div>
-              <label style={labelStyle}>8. Member 3 Name</label>
-              <input
-                name="member3"
-                type="text"
-                placeholder="Enter Member 3 full name"
-                required
-                className="innozee-input"
-              />
+            <div className="form-grid-2">
+              <div>
+                <label style={labelStyle}>Member 3 Name</label>
+                <input
+                  name="member3"
+                  type="text"
+                  placeholder="Enter Member 3 full name"
+                  required
+                  className="innozee-input"
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>Member 3 Phone</label>
+                <input
+                  name="member3_phone"
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
+                  pattern="\d{10}"
+                  title="Enter a valid 10-digit phone number"
+                  placeholder="10-digit mobile"
+                  required
+                  onInput={(e) => {
+                    e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10);
+                  }}
+                  className="innozee-input"
+                />
+              </div>
             </div>
 
-            <div>
-              <label style={labelStyle}>9. Member 4 Name</label>
-              <input
-                name="member4"
-                type="text"
-                placeholder="Enter Member 4 full name"
-                required
-                className="innozee-input"
-              />
+            <div className="form-grid-2">
+              <div>
+                <label style={labelStyle}>Member 4 Name</label>
+                <input
+                  name="member4"
+                  type="text"
+                  placeholder="Enter Member 4 full name"
+                  required
+                  className="innozee-input"
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>Member 4 Phone</label>
+                <input
+                  name="member4_phone"
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={10}
+                  pattern="\d{10}"
+                  title="Enter a valid 10-digit phone number"
+                  placeholder="10-digit mobile"
+                  required
+                  onInput={(e) => {
+                    e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10);
+                  }}
+                  className="innozee-input"
+                />
+              </div>
             </div>
 
             <div style={groupHeadingStyle}>Additional Details</div>
 
             <div>
               <label style={labelStyle}>
-                10. Bus Facility (Boarding from Ramanattukara)
+                Bus Facility (Boarding from Ramanattukara)
               </label>
               <select
                 name="bus"
@@ -385,7 +444,7 @@ export default function TreasureHuntPage() {
             </div>
 
             <div>
-              <label style={labelStyle}>11. UPI Transaction ID</label>
+              <label style={labelStyle}>UPI Transaction ID</label>
               <input
                 name="txn"
                 required
@@ -401,7 +460,7 @@ export default function TreasureHuntPage() {
             </div>
 
             <div>
-              <label style={labelStyle}>11. Payment Screenshot</label>
+              <label style={labelStyle}>Payment Screenshot</label>
               <input
                 name="payment_photo"
                 type="file"
@@ -434,7 +493,7 @@ export default function TreasureHuntPage() {
               />
               <span>
                 <strong style={{ color: 'var(--ink)' }}>
-                  12. Rules &amp; Regulations Agreement:
+                  Rules &amp; Regulations Agreement:
                 </strong>{' '}
                 We agree to follow all INNOZEE 2026 Treasure Hunt rules,
                 safety guidelines, and coordinator instructions.
