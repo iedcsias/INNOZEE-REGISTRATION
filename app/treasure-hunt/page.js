@@ -120,7 +120,7 @@ export default function TreasureHuntPage() {
       const img = new Image();
       img.onload = () => {
         const W = 900;
-        const H = 1140;
+        const H = 1240;
         const c = document.createElement('canvas');
         c.width = W;
         c.height = H;
@@ -175,12 +175,24 @@ export default function TreasureHuntPage() {
         drawField('Team Leader', t.leader_name, col2, pad + 265, colW);
         drawField('Pass type', `Treasure Hunt · ${t.participants} Members`, x0, pad + 365, colW);
         drawField('Registration fee', '₹800', col2, pad + 365, colW);
-        drawField('Venue', 'SAFI Institute of Advanced Study (Autonomous)', x0, pad + 465, maxW);
+
+        // Team Members (4) neatly in 2x2 grid
+        ctx.fillStyle = '#758076';
+        ctx.font = '600 18px system-ui, sans-serif';
+        ctx.fillText('TEAM MEMBERS', x0, pad + 460);
+        ctx.fillStyle = '#18251b';
+        ctx.font = 'bold 23px system-ui, sans-serif';
+        ctx.fillText(`1. ${t.leader_name}`, x0, pad + 494, colW);
+        ctx.fillText(`2. ${t.member2 || ''}`, col2, pad + 494, colW);
+        ctx.fillText(`3. ${t.member3 || ''}`, x0, pad + 530, colW);
+        ctx.fillText(`4. ${t.member4 || ''}`, col2, pad + 530, colW);
+
+        drawField('Venue', 'SAFI Institute of Advanced Study (Autonomous)', x0, pad + 595, maxW);
         ctx.fillStyle = '#18251b';
         ctx.font = 'bold 24px system-ui, sans-serif';
-        ctx.fillText('Vazhayur, Malappuram', x0, pad + 532, maxW);
+        ctx.fillText('Vazhayur, Malappuram', x0, pad + 662, maxW);
 
-        const perfY = pad + 592;
+        const perfY = pad + 706;
         ctx.save();
         ctx.setLineDash([12, 10]);
         ctx.strokeStyle = 'rgba(23, 36, 26, 0.32)';
@@ -759,6 +771,22 @@ export default function TreasureHuntPage() {
                   <div className="ticket-detail">
                     <span>Registration fee</span>
                     <strong>₹800</strong>
+                  </div>
+                  <div className="ticket-detail ticket-venue">
+                    <span>Team members (4)</span>
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                        gap: '4px 14px',
+                        marginTop: 2,
+                      }}
+                    >
+                      <strong>1. {result.leader_name}</strong>
+                      <strong>2. {result.member2}</strong>
+                      <strong>3. {result.member3}</strong>
+                      <strong>4. {result.member4}</strong>
+                    </div>
                   </div>
                   <div className="ticket-detail ticket-venue">
                     <span>Venue</span>

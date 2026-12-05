@@ -20,7 +20,7 @@ export async function GET(request, { params }) {
 
     const pool = await getPool();
     const res = await pool.query(
-      'SELECT uid,team_name,leader_name,participants,paid FROM treasure_hunt_regs WHERE uid=$1',
+      'SELECT uid,team_name,leader_name,member2,member3,member4,participants,paid FROM treasure_hunt_regs WHERE uid=$1',
       [cleanUid]
     );
     const r = res.rows[0];
