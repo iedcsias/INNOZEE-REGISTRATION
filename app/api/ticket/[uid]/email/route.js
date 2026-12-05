@@ -13,7 +13,7 @@ export async function POST(request, { params }) {
 
     const { uid } = await params;
     const cleanUid = String(uid || '').trim().toUpperCase();
-    if (!/^EVT-[A-F0-9]{6}$/.test(cleanUid)) {
+    if (!/^(EVT|TH)-[A-F0-9]{6}$/.test(cleanUid)) {
       return NextResponse.json({ error: 'Invalid ticket ID' }, { status: 400 });
     }
 
@@ -29,10 +29,16 @@ export async function POST(request, { params }) {
     }
 
     const pool = await getPool();
-    const res = await pool.query(
-      'SELECT email,name,category,food,amount FROM regs WHERE uid=$1',
-      [cleanUid]
-    );
+    const isTreasureHunt = cleanUid.startsWith('TH-');
+    const res = isTreasureHunt
+      ? await pool.query(
+          'SELECT leader_email AS email,team_name AS name FROM treasure_hunt_regs WHERE uid=$1',
+          [cleanUid]
+        )
+      : await pool.query(
+          'SELECT email,name,category,food,amount FROM regs WHERE uid=$1',
+          [cleanUid]
+        );
     const r = res.rows[0];
     if (!r) {
       return NextResponse.json({ error: 'Ticket not found' }, { status: 404 });
@@ -44,9 +50,9 @@ export async function POST(request, { params }) {
       name: r.name,
       uid: cleanUid,
       eventName: cfg.event,
-      category: r.category,
-      food: r.food,
-      amount: r.amount,
+      category: isTreasureHunt ? 'treasure-hunt' : r.category,
+      food: isTreasureHunt ? 0 : r.food,
+      amount: isTreasureHunt ? 800 : r.amount,
       ticketBuffer,
     });
 

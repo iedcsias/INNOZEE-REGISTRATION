@@ -55,6 +55,7 @@ export default function TreasureHuntPage() {
   const [err, setErr] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState(null);
+  const [ticketShareMessage, setTicketShareMessage] = useState('');
 
   useEffect(() => {
     setMounted(true);
@@ -72,6 +73,190 @@ export default function TreasureHuntPage() {
       })
       .catch(() => setPaymentError('Direct payment is unavailable. Scan the QR instead.'));
   }, []);
+
+  function handleTicketPointerMove(event) {
+    if (event.pointerType === 'touch') return;
+    const card = event.currentTarget;
+    const rect = card.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const x = (event.clientX - rect.left) / rect.width - 0.5;
+    const y = (event.clientY - rect.top) / rect.height - 0.5;
+    card.style.setProperty('--ticket-rotate-x', `${-y * 6}deg`);
+    card.style.setProperty('--ticket-rotate-y', `${x * 8}deg`);
+    card.style.setProperty('--ticket-glare-x', `${(x + 0.5) * 100}%`);
+    card.style.setProperty('--ticket-glare-y', `${(y + 0.5) * 100}%`);
+    card.classList.add('is-tilting');
+  }
+
+  function handleTicketPointerLeave(event) {
+    const card = event.currentTarget;
+    card.style.setProperty('--ticket-rotate-x', '0deg');
+    card.style.setProperty('--ticket-rotate-y', '0deg');
+    card.classList.remove('is-tilting');
+  }
+
+  async function shareTicket() {
+    if (!result) return;
+    const details = `INNOZEE 2026 Treasure Hunt + Entry Pass\nTeam: ${result.team_name}\nLeader: ${result.leader_name}\nTeam ID: ${result.uid}`;
+    setTicketShareMessage('');
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'INNOZEE 2026 Treasure Hunt', text: details });
+        setTicketShareMessage('Ticket shared.');
+        return;
+      }
+      if (!navigator.clipboard) throw new Error('Clipboard unavailable');
+      await navigator.clipboard.writeText(details);
+      setTicketShareMessage('Ticket details copied.');
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+      setTicketShareMessage('Could not share the ticket. You can still download it as JPEG.');
+    }
+  }
+
+  function renderTicketJpegBlob(t) {
+    return new Promise((resolve, reject) => {
+      if (!t || !t.qr) return reject(new Error('No ticket'));
+      const img = new Image();
+      img.onload = () => {
+        const W = 900;
+        const H = 1140;
+        const c = document.createElement('canvas');
+        c.width = W;
+        c.height = H;
+        const ctx = c.getContext('2d');
+
+        ctx.fillStyle = '#0b190f';
+        ctx.fillRect(0, 0, W, H);
+
+        const pad = 36;
+        const cw = W - pad * 2;
+        const ch = H - pad * 2;
+        const r = 36;
+        const grad = ctx.createLinearGradient(pad, pad, W - pad, H - pad);
+        grad.addColorStop(0, '#f8fbf6');
+        grad.addColorStop(1, '#e5ede3');
+
+        ctx.beginPath();
+        ctx.roundRect(pad, pad, cw, ch, r);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        ctx.stroke();
+
+        const x0 = pad + 48;
+        const maxW = cw - 96;
+
+        ctx.fillStyle = '#354739';
+        ctx.font = 'bold 20px system-ui, sans-serif';
+        ctx.fillText('IEDC SIAS × MYBF', x0, pad + 64);
+
+        ctx.fillStyle = '#142017';
+        ctx.font = 'bold 52px system-ui, sans-serif';
+        ctx.fillText('INNOZEE 2026', x0, pad + 144, maxW);
+
+        ctx.fillStyle = '#68766b';
+        ctx.font = '600 26px system-ui, sans-serif';
+        ctx.fillText('Hustle Horizon · Treasure Hunt + Entry pass', x0, pad + 188, maxW);
+
+        const drawField = (label, value, x, y, w) => {
+          ctx.fillStyle = '#758076';
+          ctx.font = '600 18px system-ui, sans-serif';
+          ctx.fillText(label.toUpperCase(), x, y);
+          ctx.fillStyle = '#18251b';
+          ctx.font = 'bold 26px system-ui, sans-serif';
+          ctx.fillText(value, x, y + 34, w);
+        };
+
+        const col2 = x0 + maxW / 2 + 12;
+        const colW = maxW / 2 - 16;
+        drawField('Team Name', t.team_name, x0, pad + 265, colW);
+        drawField('Team Leader', t.leader_name, col2, pad + 265, colW);
+        drawField('Pass type', `Treasure Hunt · ${t.participants} Members`, x0, pad + 365, colW);
+        drawField('Registration fee', '₹800', col2, pad + 365, colW);
+        drawField('Venue', 'SAFI Institute of Advanced Study (Autonomous)', x0, pad + 465, maxW);
+        ctx.fillStyle = '#18251b';
+        ctx.font = 'bold 24px system-ui, sans-serif';
+        ctx.fillText('Vazhayur, Malappuram', x0, pad + 532, maxW);
+
+        const perfY = pad + 592;
+        ctx.save();
+        ctx.setLineDash([12, 10]);
+        ctx.strokeStyle = 'rgba(23, 36, 26, 0.32)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(pad + 16, perfY);
+        ctx.lineTo(W - pad - 16, perfY);
+        ctx.stroke();
+        ctx.restore();
+
+        const qrSize = 270;
+        const qrX = x0;
+        const qrY = perfY + 46;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.roundRect(qrX, qrY, qrSize, qrSize, 22);
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#e6e9e4';
+        ctx.stroke();
+        ctx.drawImage(img, qrX + 16, qrY + 16, qrSize - 32, qrSize - 32);
+
+        const infoX = qrX + qrSize + 36;
+        const infoW = W - pad - 48 - infoX;
+        ctx.fillStyle = '#758076';
+        ctx.font = '600 18px system-ui, sans-serif';
+        ctx.fillText('ADMIT FOUR', infoX, qrY + 54);
+        ctx.fillStyle = '#111b14';
+        ctx.font = 'bold 38px system-ui, sans-serif';
+        ctx.fillText(t.team_name, infoX, qrY + 104, infoW);
+
+        ctx.fillStyle = '#758076';
+        ctx.font = '600 18px system-ui, sans-serif';
+        ctx.fillText('TEAM ID', infoX, qrY + 170);
+        ctx.fillStyle = '#354739';
+        ctx.font = 'bold 28px monospace';
+        ctx.fillText(t.uid, infoX, qrY + 210, infoW);
+
+        ctx.strokeStyle = 'rgba(23, 36, 26, 0.12)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x0, H - pad - 82);
+        ctx.lineTo(W - pad - 48, H - pad - 82);
+        ctx.stroke();
+
+        ctx.fillStyle = '#68766b';
+        ctx.font = '600 18px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(
+          'Present this ticket at entry · Keep a JPEG or screenshot saved',
+          W / 2,
+          H - pad - 42,
+          maxW
+        );
+
+        c.toBlob(
+          (blob) => (blob ? resolve(blob) : reject(new Error('Blob failed'))),
+          'image/jpeg',
+          0.94
+        );
+      };
+      img.onerror = () => reject(new Error('QR load failed'));
+      img.src = t.qr;
+    });
+  }
+
+  async function downloadTicketJpeg() {
+    if (!result) return;
+    const blob = await renderTicketJpegBlob(result);
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.download = `${result.uid}.jpg`;
+    link.href = url;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -101,6 +286,17 @@ export default function TreasureHuntPage() {
       const tRes = await fetch('/api/treasure-hunt/ticket/' + d.uid);
       const t = await tRes.json();
       setResult(t);
+
+      renderTicketJpegBlob(t)
+        .then((blob) => {
+          const emailFd = new FormData();
+          emailFd.append('ticket', blob, `${d.uid}.jpg`);
+          return fetch(`/api/ticket/${d.uid}/email`, {
+            method: 'POST',
+            body: emailFd,
+          });
+        })
+        .catch(() => {});
     } catch {
       setErr('Network problem, please try again');
       setSubmitting(false);
@@ -525,62 +721,122 @@ export default function TreasureHuntPage() {
             </button>
           </form>
         ) : (
-          <div style={{ textAlign: 'center', padding: '14px 0' }}>
-            <h2
-              style={{
-                fontFamily: 'var(--font-display)',
-                color: 'var(--lime)',
-                margin: '0 0 8px',
-                textTransform: 'uppercase',
-                letterSpacing: '0.06em',
-              }}
+          <div className="ticket-success">
+            <header className="ticket-success-heading">
+              <p className="ticket-success-kicker">Registration confirmed</p>
+              <h2 className="ticket-success-title">Your Treasure Hunt pass is ready</h2>
+            </header>
+
+            <article
+              className="ticket-card"
+              onPointerMove={handleTicketPointerMove}
+              onPointerLeave={handleTicketPointerLeave}
+              onPointerCancel={handleTicketPointerLeave}
             >
-              Team Registered!
-            </h2>
-            <p style={{ margin: '0 0 14px', color: 'var(--ink-muted)', fontSize: 14 }}>
-              {result.team_name} · Leader: {result.leader_name} ({result.participants}{' '}
-              members)
-            </p>
-            {result.qr && (
-              <div
-                style={{
-                  display: 'inline-block',
-                  padding: 10,
-                  borderRadius: 12,
-                  background: '#fff',
-                  marginBottom: 14,
-                }}
-              >
-                <img
-                  src={result.qr}
-                  width={180}
-                  height={180}
-                  alt={`Treasure Hunt QR for ${result.team_name}`}
-                  style={{ display: 'block' }}
-                />
+              <div className="ticket-card-content">
+                <div className="ticket-card-header">
+                  <span className="ticket-brand">IEDC SIAS × MYBF</span>
+                </div>
+
+                <h3 className="ticket-event-title">INNOZEE 2026</h3>
+                <p className="ticket-event-subtitle">
+                  Hustle Horizon · Treasure Hunt + Entry pass
+                </p>
+
+                <div className="ticket-details-grid">
+                  <div className="ticket-detail">
+                    <span>Team name</span>
+                    <strong>{result.team_name}</strong>
+                  </div>
+                  <div className="ticket-detail">
+                    <span>Team leader</span>
+                    <strong>{result.leader_name}</strong>
+                  </div>
+                  <div className="ticket-detail">
+                    <span>Pass type</span>
+                    <strong>Treasure Hunt · {result.participants} Members</strong>
+                  </div>
+                  <div className="ticket-detail">
+                    <span>Registration fee</span>
+                    <strong>₹800</strong>
+                  </div>
+                  <div className="ticket-detail ticket-venue">
+                    <span>Venue</span>
+                    <strong>
+                      SAFI Institute of Advanced Study (Autonomous)
+                      <br />
+                      Vazhayur, Malappuram
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="ticket-perforation" aria-hidden="true" />
+
+                <div className="ticket-entry-section">
+                  {result.qr && (
+                    <div className="ticket-entry-qr">
+                      <img
+                        src={result.qr}
+                        alt={`Treasure Hunt QR code for ${result.team_name}`}
+                      />
+                    </div>
+                  )}
+                  <div className="ticket-entry-info">
+                    <span className="ticket-entry-label">Admit four</span>
+                    <strong className="ticket-attendee">{result.team_name}</strong>
+                    <span className="ticket-id-label">Team ID</span>
+                    <code className="ticket-id">{result.uid}</code>
+                  </div>
+                </div>
+
+                <div className="ticket-card-footer">
+                  Present this ticket at entry · Keep a JPEG or screenshot saved
+                </div>
               </div>
+            </article>
+
+            <div className="ticket-actions">
+              <button
+                type="button"
+                className="innozee-btn"
+                onClick={downloadTicketJpeg}
+              >
+                Download ticket (JPEG)
+              </button>
+              <button
+                type="button"
+                className="innozee-btn-ghost"
+                onClick={shareTicket}
+              >
+                Share ticket
+              </button>
+            </div>
+            {ticketShareMessage && (
+              <p className="ticket-share-message" role="status">
+                {ticketShareMessage}
+              </p>
             )}
-            <br />
-            <div
+            <p
               style={{
-                display: 'inline-block',
-                padding: '10px 18px',
+                margin: 0,
+                padding: '10px 14px',
                 borderRadius: 10,
-                background: 'rgba(183, 226, 78, 0.14)',
+                background: 'rgba(183, 226, 78, 0.1)',
                 border: '1px solid var(--line)',
-                fontFamily: 'monospace',
-                fontSize: 22,
-                fontWeight: 700,
-                color: 'var(--lime)',
-                letterSpacing: '0.08em',
+                color: 'var(--ink)',
+                fontSize: 13,
+                lineHeight: 1.5,
               }}
             >
-              {result.uid}
-            </div>
-            <p style={{ margin: '14px 0 0', color: 'var(--ink-muted)', fontSize: 13 }}>
-              Important: Take a screenshot of this QR ticket. You must present it
-              at the gate for Treasure Hunt entry.
+              <strong style={{ color: 'var(--lime)' }}>Important:</strong>{' '}
+              Please download this ticket as a JPEG or take a screenshot. You
+              must present it at the gate for entry.
             </p>
+            {!result.paid && (
+              <p className="ticket-payment-note">
+                Payment verification is handled by the event team.
+              </p>
+            )}
           </div>
         )}
       </section>
