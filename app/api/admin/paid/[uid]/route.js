@@ -9,13 +9,14 @@ export async function POST(request, { params }) {
   try {
     const { uid } = await params;
     const cleanUid = String(uid || '').trim().toUpperCase();
-    if (!/^EVT-[A-F0-9]{6}$/.test(cleanUid)) {
+    if (!/^(EVT|TH)-[A-F0-9]{6}$/.test(cleanUid)) {
       return NextResponse.json({ error: 'Invalid ticket ID' }, { status: 400 });
     }
 
     const body = await request.json().catch(() => ({}));
+    const table = cleanUid.startsWith('TH-') ? 'treasure_hunt_regs' : 'regs';
     const pool = await getPool();
-    const res = await pool.query('UPDATE regs SET paid=$1 WHERE uid=$2', [
+    const res = await pool.query(`UPDATE ${table} SET paid=$1 WHERE uid=$2`, [
       body.paid ? 1 : 0,
       cleanUid,
     ]);

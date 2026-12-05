@@ -12,6 +12,7 @@ const VALID_TIERS = new Set([
   'student-food',
   'general-nofood',
   'general-food',
+  'treasure-hunt',
 ]);
 
 export async function GET(_request, { params }) {
@@ -22,9 +23,8 @@ export async function GET(_request, { params }) {
     }
 
     const cfg = await getSettings();
-    const [cat, foodKey] = tier.split('-');
 
-    if (cfg.qrMode === 'upi') {
+    if (tier === 'treasure-hunt' || cfg.qrMode === 'upi') {
       const upi = String(cfg.upi || '').trim();
       if (!upi || !upi.includes('@') || upi.toLowerCase() === 'yourname@upi') {
         return NextResponse.json(
@@ -32,7 +32,9 @@ export async function GET(_request, { params }) {
           { status: 503 }
         );
       }
-      const amount = Number(cfg.fees?.[cat]?.[foodKey] || 0);
+      const [cat, foodKey] = tier.split('-');
+      const amount =
+        tier === 'treasure-hunt' ? 800 : Number(cfg.fees?.[cat]?.[foodKey] || 0);
       const query = new URLSearchParams({
         pa: upi,
         pn: cfg.event || 'Event',

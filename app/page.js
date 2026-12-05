@@ -357,7 +357,7 @@ export default function RegisterPage() {
             body: emailFd,
           });
         })
-        .catch(() => {});
+        .catch(() => { });
     } catch {
       setErr('Network problem, please try again');
       setSubmitting(false);
@@ -426,34 +426,6 @@ export default function RegisterPage() {
           >
             Built on Questions — Driven by Possibilities
           </p>
-
-          {/* Minimal Highlights Row */}
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              justifyContent: 'center',
-              gap: 6,
-              marginTop: 16,
-            }}
-          >
-            {HIGHLIGHTS.map((item) => (
-              <span
-                key={item}
-                style={{
-                  fontSize: 11,
-                  padding: '4px 10px',
-                  borderRadius: 999,
-                  background: 'rgba(183, 226, 78, 0.09)',
-                  border: '1px solid rgba(183, 226, 78, 0.2)',
-                  color: 'var(--ink-muted)',
-                  letterSpacing: '0.04em',
-                }}
-              >
-                {item}
-              </span>
-            ))}
-          </div>
         </header>
       )}
 

@@ -10,7 +10,7 @@ export async function GET(_request, { params }) {
 
   try {
     const { name } = await params;
-    if (!/^EVT-[A-F0-9]+(-pay)?\.(jpg|png|webp)$/.test(name)) {
+    if (!/^(EVT|TH)-[A-F0-9]+(-pay)?\.(jpg|png|webp)$/.test(name)) {
       return new NextResponse(null, { status: 400 });
     }
     const f = await getPhoto(name);

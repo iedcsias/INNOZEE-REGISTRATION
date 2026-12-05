@@ -101,6 +101,7 @@ export default function AdminClient() {
   const [mounted, setMounted] = useState(false);
   const [regs, setRegs] = useState([]);
   const [vols, setVols] = useState([]);
+  const [thRegs, setThRegs] = useState([]);
   const [eventName, setEventName] = useState('');
   const [upi, setUpi] = useState('');
   const [fees, setFees] = useState({
@@ -136,6 +137,7 @@ export default function AdminClient() {
     setQrVersion((v) => v + 1);
     setRegs(data.regs);
     setVols(data.vols);
+    setThRegs(data.thRegs || []);
   }, [router]);
 
   useEffect(() => {
@@ -868,6 +870,144 @@ export default function AdminClient() {
                     </tr>
                   ));
                 })()}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {/* Treasure Hunt Teams */}
+        <section style={cardStyle}>
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 12,
+              marginBottom: 16,
+            }}
+          >
+            <h2 style={{ ...sectionHeadingStyle, margin: 0 }}>
+              Treasure Hunt Teams
+            </h2>
+            <span
+              style={{
+                padding: '6px 12px',
+                borderRadius: 999,
+                fontSize: 12,
+                fontWeight: 700,
+                background: thRegs.length >= 20 ? '#fef2f2' : '#ecfdf5',
+                color: thRegs.length >= 20 ? '#b91c1c' : '#047857',
+                border: `1px solid ${thRegs.length >= 20 ? '#fecaca' : '#a7f3d0'}`,
+              }}
+            >
+              Slots: {thRegs.length} / 20
+            </span>
+          </div>
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ borderCollapse: 'collapse', width: '100%', minWidth: 1040 }}>
+              <thead>
+                <tr>
+                  {[
+                    'Team ID',
+                    'Team Name',
+                    'Leader',
+                    'Phone',
+                    'Place',
+                    'Members',
+                    'Bus',
+                    'Txn ID',
+                    'Payment SS',
+                    'Payment',
+                    'Entry',
+                  ].map((h) => (
+                    <th key={h} style={thStyle}>
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {thRegs.length === 0 ? (
+                  <tr>
+                    <td colSpan={11} style={{ ...tdStyle, color: '#6b7280' }}>
+                      No Treasure Hunt teams registered yet.
+                    </td>
+                  </tr>
+                ) : (
+                  thRegs.map((t) => (
+                    <tr key={t.uid}>
+                      <td style={{ ...tdStyle, whiteSpace: 'nowrap', fontWeight: 600 }}>
+                        {t.uid}
+                      </td>
+                      <td style={{ ...tdStyle, fontWeight: 600 }}>{t.team_name}</td>
+                      <td style={tdStyle}>
+                        <div style={{ fontWeight: 600 }}>{t.leader_name}</div>
+                        <div style={{ color: '#6b7280', fontSize: 12 }}>
+                          {t.leader_email}
+                        </div>
+                      </td>
+                      <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
+                        {t.leader_phone}
+                      </td>
+                      <td style={tdStyle}>{t.place}</td>
+                      <td style={tdStyle}>
+                        {[t.member2, t.member3, t.member4]
+                          .filter(Boolean)
+                          .join(', ')}
+                      </td>
+                      <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
+                        {t.bus ? 'Needed' : 'No'}
+                      </td>
+                      <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>{t.txn}</td>
+                      <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
+                        {t.payment_photo ? (
+                          <a
+                            href={`/api/admin/photo/${encodeURIComponent(t.payment_photo)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ color: '#111827', fontWeight: 600 }}
+                          >
+                            View
+                          </a>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
+                        <div
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 8,
+                          }}
+                        >
+                          <button
+                            style={smallBtnStyle}
+                            onClick={() => togglePaid(t.uid, t.paid ? 0 : 1)}
+                          >
+                            {t.paid ? 'Mark unpaid' : 'Mark paid'}
+                          </button>
+                          <span
+                            style={{
+                              color: t.paid ? '#047857' : '#b45309',
+                              fontWeight: 600,
+                              fontSize: 12,
+                            }}
+                          >
+                            {t.paid ? 'Paid' : 'Pending'}
+                          </span>
+                        </div>
+                      </td>
+                      <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
+                        {t.checked_in
+                          ? 'Checked in ' +
+                            new Date(t.checked_at).toLocaleString()
+                          : 'Not yet'}
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
