@@ -116,6 +116,7 @@ export default function AdminClient() {
   const [qrVersion, setQrVersion] = useState(0);
   const [qrMsg, setQrMsg] = useState('');
   const [uploadingTier, setUploadingTier] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState('');
   const [confirmVolDelete, setConfirmVolDelete] = useState(null);
   const [ticketModal, setTicketModal] = useState(null);
@@ -123,21 +124,26 @@ export default function AdminClient() {
   const dialogRef = useRef(null);
 
   const load = useCallback(async () => {
-    const res = await fetch('/api/admin/data');
-    if (res.status === 401) {
-      router.push('/login');
-      return;
+    setRefreshing(true);
+    try {
+      const res = await fetch('/api/admin/data', { cache: 'no-store' });
+      if (res.status === 401) {
+        router.push('/login');
+        return;
+      }
+      if (!res.ok) return;
+      const data = await res.json();
+      setEventName(data.cfg.event);
+      setUpi(data.cfg.upi);
+      setFees(data.cfg.fees);
+      setQrMode(data.cfg.qrMode || 'upload');
+      setQrFiles(data.cfg.qrFiles || {});
+      setRegs(data.regs || []);
+      setVols(data.vols || []);
+      setThRegs(data.thRegs || []);
+    } finally {
+      setRefreshing(false);
     }
-    const data = await res.json();
-    setEventName(data.cfg.event);
-    setUpi(data.cfg.upi);
-    setFees(data.cfg.fees);
-    setQrMode(data.cfg.qrMode || 'upload');
-    setQrFiles(data.cfg.qrFiles || {});
-    setQrVersion((v) => v + 1);
-    setRegs(data.regs);
-    setVols(data.vols);
-    setThRegs(data.thRegs || []);
   }, [router]);
 
   useEffect(() => {
@@ -154,8 +160,11 @@ export default function AdminClient() {
   }
 
   async function saveCfg() {
-    await postJson('/api/admin/cfg', { event: eventName, upi, fees, qrMode });
-    load();
+    const r = await postJson('/api/admin/cfg', { event: eventName, upi, fees, qrMode });
+    if (r.ok) {
+      setQrVersion((v) => v + 1);
+      await load();
+    }
   }
 
   async function uploadQr(tier, file) {
@@ -174,6 +183,7 @@ export default function AdminClient() {
         setQrMsg(d.error || 'Failed to upload QR');
       } else {
         setQrMsg('QR updated');
+        setQrVersion((v) => v + 1);
         await load();
       }
     } catch {
@@ -186,6 +196,7 @@ export default function AdminClient() {
   async function resetQr(tier) {
     setQrMsg('');
     await fetch(`/api/admin/qr/${tier}`, { method: 'DELETE' });
+    setQrVersion((v) => v + 1);
     await load();
   }
 
@@ -194,31 +205,48 @@ export default function AdminClient() {
     const d = await r.json();
     setVm(r.ok ? '' : d.error || 'Failed to add volunteer');
     if (r.ok) {
+      const newCode = vc.trim().toUpperCase();
+      const newName = vn.trim();
+      setVols((prev) => [{ code: newCode, name: newName, points: 0 }, ...prev]);
       setVc('');
       setVn('');
-      load();
     }
   }
 
   async function deleteVol(code) {
     setVm('');
+    const prevVols = vols;
+    setVols((prev) => prev.filter((v) => v.code !== code));
+    setConfirmVolDelete(null);
     const r = await fetch('/api/admin/volunteer', {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ code }),
     });
-    const d = await r.json().catch(() => ({}));
     if (!r.ok) {
+      const d = await r.json().catch(() => ({}));
+      setVols(prevVols);
       setVm(d.error || 'Failed to delete volunteer');
-    } else {
-      await load();
     }
-    setConfirmVolDelete(null);
   }
 
   async function togglePaid(uid, nextPaid) {
-    await postJson(`/api/admin/paid/${uid}`, { paid: nextPaid });
-    load();
+    const isTh = uid.startsWith('TH-');
+    const prevList = isTh ? thRegs : regs;
+    const setter = isTh ? setThRegs : setRegs;
+
+    setter((list) =>
+      list.map((item) => (item.uid === uid ? { ...item, paid: nextPaid } : item))
+    );
+
+    try {
+      const r = await postJson(`/api/admin/paid/${uid}`, { paid: nextPaid });
+      if (!r.ok) {
+        setter(prevList);
+      }
+    } catch {
+      setter(prevList);
+    }
   }
 
   async function logout() {
@@ -262,16 +290,23 @@ export default function AdminClient() {
     img.src = t.qr;
   }
 
-  const paidRegs = regs.filter((r) => r.paid);
-  const totalVerified = paidRegs.reduce((sum, r) => sum + r.amount, 0);
-  const checkedInCount = regs.filter((r) => r.checked_in).length;
+  const paidRegs = regs.filter((r) => Number(r.paid) === 1);
+  const paidThRegs = thRegs.filter((t) => Number(t.paid) === 1);
+  const totalRegistrations = regs.length + thRegs.length;
+  const totalPaid = paidRegs.length + paidThRegs.length;
+  const totalVerified =
+    paidRegs.reduce((sum, r) => sum + Number(r.amount || 0), 0) +
+    paidThRegs.length * 800;
+  const checkedInCount =
+    regs.filter((r) => Number(r.checked_in) === 1).length +
+    thRegs.filter((t) => Number(t.checked_in) === 1).length;
   const busNeededCount =
-    regs.filter((r) => r.bus).length +
-    thRegs.filter((t) => t.bus).length * 4;
+    regs.filter((r) => Number(r.bus) === 1).length +
+    thRegs.filter((t) => Number(t.bus) === 1).length * 4;
 
   const stats = [
-    { label: 'Registrations', value: regs.length },
-    { label: 'Paid', value: paidRegs.length },
+    { label: 'Registrations', value: totalRegistrations },
+    { label: 'Paid', value: totalPaid },
     { label: 'Verified Revenue', value: `₹${totalVerified}` },
     { label: 'Checked In', value: checkedInCount },
     { label: 'Bus Needed', value: busNeededCount },
@@ -332,7 +367,15 @@ export default function AdminClient() {
               </h1>
             </div>
 
-            <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+            <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                style={secondaryBtnStyle}
+                onClick={load}
+                disabled={refreshing}
+              >
+                {refreshing ? 'Refreshing...' : 'Refresh'}
+              </button>
               <Link
                 href="/scan"
                 style={{
