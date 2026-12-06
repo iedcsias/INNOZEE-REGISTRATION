@@ -102,6 +102,7 @@ export default function AdminClient() {
   const [regs, setRegs] = useState([]);
   const [vols, setVols] = useState([]);
   const [thRegs, setThRegs] = useState([]);
+  const [stallRegs, setStallRegs] = useState([]);
   const [eventName, setEventName] = useState('');
   const [upi, setUpi] = useState('');
   const [fees, setFees] = useState({
@@ -118,6 +119,7 @@ export default function AdminClient() {
   const [uploadingTier, setUploadingTier] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState('');
+  const [activeRegTab, setActiveRegTab] = useState('entry');
   const [confirmVolDelete, setConfirmVolDelete] = useState(null);
   const [ticketModal, setTicketModal] = useState(null);
   const canvasRef = useRef(null);
@@ -141,6 +143,7 @@ export default function AdminClient() {
       setRegs(data.regs || []);
       setVols(data.vols || []);
       setThRegs(data.thRegs || []);
+      setStallRegs(data.stallRegs || []);
     } finally {
       setRefreshing(false);
     }
@@ -713,7 +716,37 @@ export default function AdminClient() {
           </div>
         </section>
 
+        {/* Section Tabs: Entry / Treasure Hunt / Stall */}
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: 8,
+            margin: '0 auto 14px',
+            maxWidth: 1160,
+          }}
+        >
+          {[
+            { id: 'entry', label: `Entry (${regs.length})` },
+            { id: 'treasure', label: `Treasure Hunt (${thRegs.length}/20)` },
+            { id: 'stall', label: `Stall (${stallRegs.length})` },
+          ].map((tab) => {
+            const active = activeRegTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveRegTab(tab.id)}
+                style={active ? primaryBtnStyle : secondaryBtnStyle}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
         {/* Registrations */}
+        {activeRegTab === 'entry' && (
         <section style={cardStyle}>
           <div
             style={{
@@ -919,8 +952,10 @@ export default function AdminClient() {
             </table>
           </div>
         </section>
+        )}
 
         {/* Treasure Hunt Teams */}
+        {activeRegTab === 'treasure' && (
         <section style={cardStyle}>
           <div
             style={{
@@ -1064,6 +1099,83 @@ export default function AdminClient() {
             </table>
           </div>
         </section>
+        )}
+
+        {/* Stall Registrations */}
+        {activeRegTab === 'stall' && (
+        <section style={cardStyle}>
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 12,
+              marginBottom: 16,
+            }}
+          >
+            <h2 style={{ ...sectionHeadingStyle, margin: 0 }}>
+              Stall Registrations ({stallRegs.length})
+            </h2>
+          </div>
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ borderCollapse: 'collapse', width: '100%', minWidth: 1040 }}>
+              <thead>
+                <tr>
+                  {[
+                    'Stall ID',
+                    'Name',
+                    'Place',
+                    'Contact',
+                    'Business / Brand',
+                    'Category',
+                    'Duration',
+                    'About Business',
+                    'Electricity',
+                    'Additional Req.',
+                  ].map((h) => (
+                    <th key={h} style={thStyle}>
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {stallRegs.length === 0 ? (
+                  <tr>
+                    <td colSpan={10} style={{ ...tdStyle, color: '#6b7280' }}>
+                      No stall registrations yet.
+                    </td>
+                  </tr>
+                ) : (
+                  stallRegs.map((s) => (
+                    <tr key={s.uid}>
+                      <td style={{ ...tdStyle, whiteSpace: 'nowrap', fontWeight: 600 }}>
+                        {s.uid}
+                      </td>
+                      <td style={{ ...tdStyle, fontWeight: 600 }}>{s.name}</td>
+                      <td style={tdStyle}>{s.place}</td>
+                      <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>{s.contact}</td>
+                      <td style={{ ...tdStyle, fontWeight: 600 }}>{s.business_name}</td>
+                      <td style={tdStyle}>{s.business_category}</td>
+                      <td style={tdStyle}>{s.business_duration}</td>
+                      <td style={{ ...tdStyle, minWidth: 240, maxWidth: 340 }}>
+                        {s.business_about}
+                      </td>
+                      <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
+                        {s.electricity ? 'Yes' : 'No'}
+                      </td>
+                      <td style={{ ...tdStyle, minWidth: 160 }}>
+                        {s.additional_requirements || '—'}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+        )}
 
         {confirmVolDelete && (
           <div

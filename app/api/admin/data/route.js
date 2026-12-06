@@ -10,17 +10,19 @@ export async function GET() {
 
   try {
     const pool = await getPool();
-    const [cfg, regs, vols, thRegs] = await Promise.all([
+    const [cfg, regs, vols, thRegs, stallRegs] = await Promise.all([
       getSettings(),
       pool.query('SELECT * FROM regs ORDER BY created DESC'),
       pool.query('SELECT * FROM volunteers ORDER BY points DESC'),
       pool.query('SELECT * FROM treasure_hunt_regs ORDER BY created DESC'),
+      pool.query('SELECT * FROM stall_regs ORDER BY created DESC'),
     ]);
     return NextResponse.json({
       cfg,
       regs: regs.rows,
       vols: vols.rows,
       thRegs: thRegs.rows,
+      stallRegs: stallRegs.rows,
     });
   } catch (err) {
     console.error(err);
