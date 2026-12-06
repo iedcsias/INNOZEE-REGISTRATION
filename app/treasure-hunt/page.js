@@ -358,17 +358,44 @@ export default function TreasureHuntPage() {
             Treasure Hunt
           </div>
 
-          <p
+          <div
             style={{
-              margin: '10px 0 0',
-              fontSize: 11,
-              letterSpacing: '0.2em',
-              textTransform: 'uppercase',
-              color: 'var(--ink-dim)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 10,
+              marginTop: 14,
+              padding: '8px 18px',
+              borderRadius: 999,
+              background:
+                'linear-gradient(135deg, rgba(183, 226, 78, 0.22) 0%, rgba(123, 201, 61, 0.08) 100%)',
+              border: '1px solid rgba(183, 226, 78, 0.45)',
+              boxShadow: '0 0 24px rgba(183, 226, 78, 0.2)',
             }}
           >
-            Built on Questions — Driven by Possibilities
-          </p>
+            <span
+              style={{
+                fontSize: 11,
+                fontWeight: 700,
+                letterSpacing: '0.16em',
+                textTransform: 'uppercase',
+                color: 'var(--ink-muted)',
+              }}
+            >
+              Prize Pool
+            </span>
+            <span
+              style={{
+                fontFamily: 'var(--font-display)',
+                fontSize: 20,
+                fontWeight: 700,
+                letterSpacing: '0.06em',
+                color: 'var(--lime)',
+                textShadow: '0 0 12px rgba(183, 226, 78, 0.45)',
+              }}
+            >
+              ₹10,000
+            </span>
+          </div>
         </header>
       )}
 
