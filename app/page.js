@@ -49,6 +49,12 @@ export default function RegisterPage() {
   const [occupation, setOccupation] = useState('Business owner');
   const [food, setFood] = useState('0');
   const [bus, setBus] = useState('0');
+  const [referral, setReferral] = useState('');
+  const [referralInfo, setReferralInfo] = useState({
+    valid: false,
+    discount_pct: 0,
+    checked: false,
+  });
   const [err, setErr] = useState('');
   const [payment, setPayment] = useState(null);
   const [paymentError, setPaymentError] = useState('');
@@ -65,8 +71,49 @@ export default function RegisterPage() {
   }, []);
 
   const foodKey = food === '1' ? 'food' : 'nofood';
-  const amount = cfg ? cfg.fees[cat][foodKey] : null;
-  const originalAmount = amount !== null ? amount + 100 : null;
+  const baseAmount = cfg ? cfg.fees[cat][foodKey] : null;
+  const discountPct = referralInfo.valid ? referralInfo.discount_pct : 0;
+  const amount =
+    baseAmount !== null
+      ? discountPct > 0
+        ? Math.max(0, Math.round((baseAmount * (100 - discountPct)) / 100))
+        : baseAmount
+      : null;
+  const originalAmount = baseAmount !== null ? baseAmount + 100 : null;
+
+  useEffect(() => {
+    const code = referral.trim().toUpperCase();
+    if (!code) {
+      setReferralInfo({ valid: false, discount_pct: 0, checked: false });
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `/api/referral?code=${encodeURIComponent(code)}`,
+          { signal: controller.signal }
+        );
+        if (!res.ok) return;
+        const data = await res.json();
+        setReferralInfo({
+          valid: Boolean(data.valid),
+          discount_pct: Number(data.discount_pct || 0),
+          checked: true,
+        });
+      } catch (e) {
+        if (e.name !== 'AbortError') {
+          setReferralInfo({ valid: false, discount_pct: 0, checked: false });
+        }
+      }
+    }, 300);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [referral]);
 
   useEffect(() => {
     if (amount === null || amount === undefined) return;
@@ -653,8 +700,26 @@ export default function RegisterPage() {
                     name="referral"
                     autoComplete="off"
                     placeholder="Optional"
+                    value={referral}
+                    onChange={(e) => setReferral(e.target.value)}
                     className="innozee-input"
                   />
+                  {referral.trim() && referralInfo.checked && (
+                    <div
+                      style={{
+                        marginTop: 5,
+                        fontSize: 11,
+                        fontWeight: 600,
+                        color: referralInfo.valid ? 'var(--lime)' : 'var(--danger)',
+                      }}
+                    >
+                      {referralInfo.valid
+                        ? discountPct > 0
+                          ? `✓ ${discountPct}% referral offer applied`
+                          : '✓ Referral code applied'
+                        : 'Invalid referral code'}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -744,7 +809,11 @@ export default function RegisterPage() {
                     <div className="payment-qr-frame">
                       <img
                         className="payment-qr"
-                        src={`/api/qr/${cat}-${foodKey}`}
+                        src={
+                          discountPct > 0 && amount !== null
+                            ? `/api/qr/${cat}-${foodKey}?amount=${amount}`
+                            : `/api/qr/${cat}-${foodKey}`
+                        }
                         alt={amount !== null ? `UPI payment QR for ₹${amount}` : 'UPI payment QR'}
                       />
                     </div>

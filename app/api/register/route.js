@@ -106,15 +106,28 @@ export async function POST(request) {
     const cfg = await getSettings();
     const food = T('food', 5) === '1' ? 1 : 0;
     const bus = T('bus', 5) === '1' ? 1 : 0;
-    const amount = cfg.fees[cat][food ? 'food' : 'nofood'];
+    const baseAmount = cfg.fees[cat][food ? 'food' : 'nofood'];
     const ref = T('referral', 24).toUpperCase() || null;
 
-    if (
-      ref &&
-      !(await pool.query('SELECT 1 FROM volunteers WHERE code=$1', [ref])).rowCount
-    ) {
-      return bad('This referral code is not valid');
+    let discountPct = 0;
+    if (ref) {
+      const volRes = await pool.query(
+        'SELECT discount_pct FROM volunteers WHERE code=$1',
+        [ref]
+      );
+      if (!volRes.rowCount) {
+        return bad('This referral code is not valid');
+      }
+      discountPct = Math.min(
+        100,
+        Math.max(0, Number(volRes.rows[0]?.discount_pct || 0))
+      );
     }
+
+    const amount =
+      discountPct > 0
+        ? Math.max(0, Math.round((baseAmount * (100 - discountPct)) / 100))
+        : baseAmount;
 
     let uid = null;
     let photo = null;

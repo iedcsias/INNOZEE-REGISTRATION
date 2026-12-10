@@ -111,6 +111,7 @@ export default function AdminClient() {
   });
   const [vc, setVc] = useState('');
   const [vn, setVn] = useState('');
+  const [vPct, setVPct] = useState('0');
   const [vm, setVm] = useState('');
   const [qrMode, setQrMode] = useState('upload');
   const [qrFiles, setQrFiles] = useState({});
@@ -204,15 +205,43 @@ export default function AdminClient() {
   }
 
   async function addVol() {
-    const r = await postJson('/api/admin/volunteer', { code: vc, name: vn });
+    const pct = Math.max(0, Math.min(100, Math.floor(Number(vPct) || 0)));
+    const r = await postJson('/api/admin/volunteer', {
+      code: vc,
+      name: vn,
+      discount_pct: pct,
+    });
     const d = await r.json();
     setVm(r.ok ? '' : d.error || 'Failed to add volunteer');
     if (r.ok) {
       const newCode = vc.trim().toUpperCase();
       const newName = vn.trim();
-      setVols((prev) => [{ code: newCode, name: newName, points: 0 }, ...prev]);
+      setVols((prev) => [
+        { code: newCode, name: newName, points: 0, discount_pct: pct },
+        ...prev,
+      ]);
       setVc('');
       setVn('');
+      setVPct('0');
+    }
+  }
+
+  async function updateVolOffer(code, nextPct) {
+    const pct = Math.max(0, Math.min(100, Math.floor(Number(nextPct) || 0)));
+    setVm('');
+    const prevVols = vols;
+    setVols((prev) =>
+      prev.map((v) => (v.code === code ? { ...v, discount_pct: pct } : v))
+    );
+    const r = await fetch('/api/admin/volunteer', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code, discount_pct: pct }),
+    });
+    if (!r.ok) {
+      const d = await r.json().catch(() => ({}));
+      setVols(prevVols);
+      setVm(d.error || 'Failed to update offer');
     }
   }
 
@@ -629,10 +658,10 @@ export default function AdminClient() {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
               gap: 14,
               alignItems: 'end',
-              maxWidth: 640,
+              maxWidth: 760,
             }}
           >
             <div>
@@ -651,6 +680,18 @@ export default function AdminClient() {
                 placeholder="Full name"
                 value={vn}
                 onChange={(e) => setVn(e.target.value)}
+              />
+            </div>
+            <div>
+              <label style={fieldLabelStyle}>Offer (%)</label>
+              <input
+                type="number"
+                min={0}
+                max={100}
+                style={inputStyle}
+                placeholder="0"
+                value={vPct}
+                onChange={(e) => setVPct(e.target.value)}
               />
             </div>
             <button style={primaryBtnStyle} onClick={addVol}>
@@ -677,6 +718,7 @@ export default function AdminClient() {
                 <tr>
                   <th style={{ ...thStyle, position: 'sticky', top: 0, zIndex: 1 }}>Code</th>
                   <th style={{ ...thStyle, position: 'sticky', top: 0, zIndex: 1 }}>Name</th>
+                  <th style={{ ...thStyle, position: 'sticky', top: 0, zIndex: 1 }}>Offer</th>
                   <th style={{ ...thStyle, position: 'sticky', top: 0, zIndex: 1 }}>Points</th>
                   <th style={{ ...thStyle, position: 'sticky', top: 0, zIndex: 1 }}>Action</th>
                 </tr>
@@ -684,7 +726,7 @@ export default function AdminClient() {
               <tbody>
                 {vols.length === 0 ? (
                   <tr>
-                    <td colSpan={4} style={{ ...tdStyle, color: '#6b7280' }}>
+                    <td colSpan={5} style={{ ...tdStyle, color: '#6b7280' }}>
                       No volunteers added yet.
                     </td>
                   </tr>
@@ -693,6 +735,35 @@ export default function AdminClient() {
                     <tr key={v.code}>
                       <td style={{ ...tdStyle, fontWeight: 600 }}>{v.code}</td>
                       <td style={tdStyle}>{v.name}</td>
+                      <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                          <input
+                            type="number"
+                            min={0}
+                            max={100}
+                            defaultValue={v.discount_pct || 0}
+                            key={`${v.code}-${v.discount_pct || 0}`}
+                            onBlur={(e) => {
+                              const val = Math.max(0, Math.min(100, Math.floor(Number(e.target.value) || 0)));
+                              if (val !== (v.discount_pct || 0)) {
+                                updateVolOffer(v.code, val);
+                              }
+                            }}
+                            style={{
+                              width: 58,
+                              height: 28,
+                              padding: '0 6px',
+                              border: '1px solid #d1d5db',
+                              borderRadius: 6,
+                              fontSize: 12,
+                              fontWeight: 600,
+                              color: '#047857',
+                              background: '#ffffff',
+                            }}
+                          />
+                          <span style={{ fontSize: 12, color: '#6b7280' }}>%</span>
+                        </div>
+                      </td>
                       <td style={tdStyle}>{v.points}</td>
                       <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
                         <button
