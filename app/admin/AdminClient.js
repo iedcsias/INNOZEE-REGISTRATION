@@ -862,6 +862,7 @@ export default function AdminClient() {
                     'Phone',
                     'Place',
                     'College / Role',
+                    'Department',
                     'Food',
                     'Bus',
                     'Amount',
@@ -892,6 +893,7 @@ export default function AdminClient() {
                           r.phone,
                           r.place,
                           r.college,
+                          r.department,
                           r.occupation,
                           r.txn,
                           r.referral,
@@ -904,7 +906,7 @@ export default function AdminClient() {
                   if (filteredRegs.length === 0) {
                     return (
                       <tr>
-                        <td colSpan={16} style={{ ...tdStyle, color: '#6b7280' }}>
+                        <td colSpan={17} style={{ ...tdStyle, color: '#6b7280' }}>
                           {regs.length === 0
                             ? 'No registrations yet.'
                             : 'No matching registrations.'}
@@ -936,6 +938,7 @@ export default function AdminClient() {
                       <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>{r.phone}</td>
                       <td style={tdStyle}>{r.place}</td>
                       <td style={tdStyle}>{r.college || r.occupation}</td>
+                      <td style={tdStyle}>{r.department || '—'}</td>
                       <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
                         {r.food ? 'Yes' : 'No'}
                       </td>

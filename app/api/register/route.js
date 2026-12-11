@@ -33,7 +33,7 @@ export async function POST(request) {
 
     const requiredFields =
       cat === 'student'
-        ? ['name', 'email', 'phone', 'place', 'college', 'txn']
+        ? ['name', 'email', 'phone', 'place', 'college', 'department', 'txn']
         : ['name', 'email', 'phone', 'place', 'occupation', 'txn'];
 
     for (const f of requiredFields) {
@@ -140,7 +140,7 @@ export async function POST(request) {
 
       try {
         await pool.query(
-          'INSERT INTO regs(uid,category,name,email,phone,place,college,occupation,food,bus,referral,txn,amount,photo,payment_photo) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)',
+          'INSERT INTO regs(uid,category,name,email,phone,place,college,department,occupation,food,bus,referral,txn,amount,photo,payment_photo) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)',
           [
             uid,
             cat,
@@ -149,6 +149,7 @@ export async function POST(request) {
             phone,
             T('place', 100),
             T('college', 140),
+            cat === 'student' ? T('department', 100) : null,
             finalOccupation,
             food,
             bus,
@@ -161,6 +162,10 @@ export async function POST(request) {
         );
         break;
       } catch (e) {
+        if (e.code === '42703') {
+          await pool.query('ALTER TABLE regs ADD COLUMN IF NOT EXISTS department TEXT');
+          continue;
+        }
         if (e.code === '23505') {
           if (e.constraint === 'regs_pkey' && attempt < 4) {
             continue;

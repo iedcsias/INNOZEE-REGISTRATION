@@ -617,6 +617,16 @@ export default function RegisterPage() {
                       />
                     </div>
                     <div>
+                      <label style={labelStyle}>Department</label>
+                      <input
+                        name="department"
+                        type="text"
+                        placeholder="e.g. Computer Science, Commerce..."
+                        required
+                        className="innozee-input"
+                      />
+                    </div>
+                    <div>
                       <label style={labelStyle}>Student ID (Photo)</label>
                       <input
                         name="photo"
