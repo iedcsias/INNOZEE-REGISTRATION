@@ -44,7 +44,7 @@ export async function GET(request, { params }) {
         const amount = hasCustomAmount
           ? Math.floor(Number(amountParam))
           : tier === 'treasure-hunt'
-            ? 800
+            ? 400
             : Number(cfg.fees?.[cat]?.[foodKey] || 0);
       const query = new URLSearchParams({
         pa: upi,

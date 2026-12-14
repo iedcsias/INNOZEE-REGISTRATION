@@ -328,7 +328,7 @@ export default function AdminClient() {
   const totalPaid = paidRegs.length + paidThRegs.length;
   const totalVerified =
     paidRegs.reduce((sum, r) => sum + Number(r.amount || 0), 0) +
-    paidThRegs.length * 800;
+    paidThRegs.length * 400;
   const checkedInCount =
     regs.filter((r) => Number(r.checked_in) === 1).length +
     thRegs.filter((t) => Number(t.checked_in) === 1).length;

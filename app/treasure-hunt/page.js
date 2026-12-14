@@ -65,7 +65,7 @@ export default function TreasureHuntPage() {
         if (typeof s.count === 'number') setSlots(s);
       })
       .catch(() => { });
-    fetch('/api/upi-qr?amount=800')
+    fetch('/api/upi-qr?amount=400')
       .then(async (r) => {
         const d = await r.json();
         if (!r.ok || !d.upiUri) throw new Error(d.error || 'Unavailable');
@@ -174,7 +174,7 @@ export default function TreasureHuntPage() {
         drawField('Team Name', t.team_name, x0, pad + 265, colW);
         drawField('Team Leader', t.leader_name, col2, pad + 265, colW);
         drawField('Pass type', `Treasure Hunt · ${t.participants} Members`, x0, pad + 365, colW);
-        drawField('Registration fee', '₹800', col2, pad + 365, colW);
+        drawField('Registration fee', '₹400', col2, pad + 365, colW);
 
         // Team Members (4) neatly in 2x2 grid
         ctx.fillStyle = '#758076';
@@ -393,7 +393,7 @@ export default function TreasureHuntPage() {
                 textShadow: '0 0 12px rgba(183, 226, 78, 0.45)',
               }}
             >
-              ₹10,000
+              ₹5,000
             </span>
           </div>
         </header>
@@ -632,7 +632,7 @@ export default function TreasureHuntPage() {
               <div className="payment-total">
                 <div>
                   <div className="payment-label">Total payable</div>
-                  <div className="payment-amount">₹800</div>
+                  <div className="payment-amount">₹400</div>
                 </div>
                 {payment?.upi && (
                   <div className="payment-payee">Pay to {payment.upi}</div>
@@ -644,7 +644,7 @@ export default function TreasureHuntPage() {
                   <div className="payment-method-label">Option 1</div>
                   <h3 className="payment-method-title">Pay with UPI</h3>
                   <p className="payment-method-copy">
-                    Open GPay, PhonePe, or another UPI app with ₹800 filled in.
+                    Open GPay, PhonePe, or another UPI app with ₹400 filled in.
                   </p>
                   {payment ? (
                     <a className="upi-pay-link" href={payment.upiUri}>
@@ -665,13 +665,13 @@ export default function TreasureHuntPage() {
                   <div className="payment-method-label">Option 2</div>
                   <h3 className="payment-method-title">Scan QR code</h3>
                   <p className="payment-method-copy">
-                    Scan with your UPI app and confirm ₹800 before paying.
+                    Scan with your UPI app and confirm ₹400 before paying.
                   </p>
                   <div className="payment-qr-frame">
                     <img
                       className="payment-qr"
                       src="/api/qr/treasure-hunt"
-                      alt="UPI payment QR for ₹800"
+                      alt="UPI payment QR for ₹400"
                     />
                   </div>
                 </section>
@@ -797,7 +797,7 @@ export default function TreasureHuntPage() {
                   </div>
                   <div className="ticket-detail">
                     <span>Registration fee</span>
-                    <strong>₹800</strong>
+                    <strong>₹400</strong>
                   </div>
                   <div className="ticket-detail ticket-venue">
                     <span>Team members (4)</span>

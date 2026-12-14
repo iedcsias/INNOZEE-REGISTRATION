@@ -52,7 +52,7 @@ export async function POST(request, { params }) {
       eventName: cfg.event,
       category: isTreasureHunt ? 'treasure-hunt' : r.category,
       food: isTreasureHunt ? 0 : r.food,
-      amount: isTreasureHunt ? 800 : r.amount,
+      amount: isTreasureHunt ? 400 : r.amount,
       ticketBuffer,
     });
 
