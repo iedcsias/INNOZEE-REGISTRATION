@@ -499,6 +499,37 @@ export default function RegisterPage() {
           <div style={{ padding: '24px 0', textAlign: 'center', color: 'var(--ink-muted)' }}>
             Loading registration form...
           </div>
+        ) : cfg && cfg.entryOpen === false ? (
+          <div style={{ textAlign: 'center', padding: '16px 6px' }}>
+            <h2
+              style={{
+                fontFamily: 'var(--font-display)',
+                color: 'var(--warn)',
+                fontSize: 22,
+                letterSpacing: '0.06em',
+                textTransform: 'uppercase',
+                margin: '0 0 8px',
+              }}
+            >
+              Entry Pass Registrations Closed
+            </h2>
+            <p style={{ margin: '0 0 22px', color: 'var(--ink-muted)', fontSize: 14 }}>
+              General &amp; Student entry pass registrations are currently closed.
+            </p>
+            <a
+              href="/treasure-hunt"
+              className="innozee-btn"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                textDecoration: 'none',
+                width: '100%',
+              }}
+            >
+              Go to Treasure Hunt →
+            </a>
+          </div>
         ) : !ticket ? (
           <>
             {/* Minimal Segmented Category Switch */}

@@ -114,6 +114,8 @@ export default function AdminClient() {
   const [vPct, setVPct] = useState('0');
   const [vm, setVm] = useState('');
   const [qrMode, setQrMode] = useState('upload');
+  const [entryOpen, setEntryOpen] = useState(true);
+  const [treasureHuntOpen, setTreasureHuntOpen] = useState(true);
   const [qrFiles, setQrFiles] = useState({});
   const [qrVersion, setQrVersion] = useState(0);
   const [qrMsg, setQrMsg] = useState('');
@@ -140,6 +142,8 @@ export default function AdminClient() {
       setUpi(data.cfg.upi);
       setFees(data.cfg.fees);
       setQrMode(data.cfg.qrMode || 'upload');
+      setEntryOpen(data.cfg.entryOpen !== false);
+      setTreasureHuntOpen(data.cfg.treasureHuntOpen !== false);
       setQrFiles(data.cfg.qrFiles || {});
       setRegs(data.regs || []);
       setVols(data.vols || []);
@@ -164,10 +168,36 @@ export default function AdminClient() {
   }
 
   async function saveCfg() {
-    const r = await postJson('/api/admin/cfg', { event: eventName, upi, fees, qrMode });
+    const r = await postJson('/api/admin/cfg', {
+      event: eventName,
+      upi,
+      fees,
+      qrMode,
+      entryOpen,
+      treasureHuntOpen,
+    });
     if (r.ok) {
       setQrVersion((v) => v + 1);
       await load();
+    }
+  }
+
+  async function toggleFormStatus(field) {
+    const nextEntry = field === 'entryOpen' ? !entryOpen : entryOpen;
+    const nextTh = field === 'treasureHuntOpen' ? !treasureHuntOpen : treasureHuntOpen;
+    setEntryOpen(nextEntry);
+    setTreasureHuntOpen(nextTh);
+    const r = await postJson('/api/admin/cfg', {
+      event: eventName,
+      upi,
+      fees,
+      qrMode,
+      entryOpen: nextEntry,
+      treasureHuntOpen: nextTh,
+    });
+    if (!r.ok) {
+      setEntryOpen(entryOpen);
+      setTreasureHuntOpen(treasureHuntOpen);
     }
   }
 
@@ -400,6 +430,30 @@ export default function AdminClient() {
             </div>
 
             <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={() => toggleFormStatus('entryOpen')}
+                style={{
+                  ...secondaryBtnStyle,
+                  background: entryOpen ? '#ecfdf5' : '#fef2f2',
+                  color: entryOpen ? '#047857' : '#b91c1c',
+                  borderColor: entryOpen ? '#a7f3d0' : '#fecaca',
+                }}
+              >
+                Entry Pass: {entryOpen ? 'Open' : 'Closed'}
+              </button>
+              <button
+                type="button"
+                onClick={() => toggleFormStatus('treasureHuntOpen')}
+                style={{
+                  ...secondaryBtnStyle,
+                  background: treasureHuntOpen ? '#ecfdf5' : '#fef2f2',
+                  color: treasureHuntOpen ? '#047857' : '#b91c1c',
+                  borderColor: treasureHuntOpen ? '#a7f3d0' : '#fecaca',
+                }}
+              >
+                Treasure Hunt: {treasureHuntOpen ? 'Open' : 'Closed'}
+              </button>
               <button
                 type="button"
                 style={secondaryBtnStyle}

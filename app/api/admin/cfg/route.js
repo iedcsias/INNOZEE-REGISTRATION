@@ -40,6 +40,14 @@ export async function POST(request) {
       event,
       upi,
       qrMode,
+      entryOpen:
+        body.entryOpen !== undefined
+          ? Boolean(body.entryOpen)
+          : current.entryOpen !== false,
+      treasureHuntOpen:
+        body.treasureHuntOpen !== undefined
+          ? Boolean(body.treasureHuntOpen)
+          : current.treasureHuntOpen !== false,
       fees: {
         student: { nofood: sNoFood, food: sFood },
         general: { nofood: gNoFood, food: gFood },

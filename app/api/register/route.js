@@ -104,6 +104,9 @@ export async function POST(request) {
 
     const pool = await getPool();
     const cfg = await getSettings();
+    if (cfg.entryOpen === false) {
+      return bad('Entry Pass registrations are currently closed.', 403);
+    }
     const food = T('food', 5) === '1' ? 1 : 0;
     const bus = T('bus', 5) === '1' ? 1 : 0;
     const baseAmount = cfg.fees[cat][food ? 'food' : 'nofood'];

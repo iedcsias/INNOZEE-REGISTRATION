@@ -428,13 +428,13 @@ export default function TreasureHuntPage() {
           <div style={{ padding: '24px 0', textAlign: 'center', color: 'var(--ink-muted)' }}>
             Loading registration form...
           </div>
-        ) : slots.full && !result ? (
+        ) : (slots.full || slots.closedByAdmin) && !result ? (
           <div style={{ padding: '24px 0', textAlign: 'center' }}>
             <h2 style={{ fontFamily: 'var(--font-display)', color: 'var(--warn)', margin: '0 0 8px' }}>
-              All 20 Slots Full
+              {slots.closedByAdmin ? 'Registrations Closed' : 'All 20 Slots Full'}
             </h2>
             <p style={{ margin: 0, color: 'var(--ink-muted)', fontSize: 14 }}>
-              Treasure Hunt team registrations are now closed.
+              Treasure Hunt team registrations are currently closed.
             </p>
           </div>
         ) : !result ? (

@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { NextResponse } from 'next/server';
-import { getPool } from '@/lib/db';
+import { getPool, getSettings } from '@/lib/db';
 import { detectImageMime, putPhoto } from '@/lib/storage';
 import { getClientIp, isRateLimited } from '@/lib/rate-limit';
 
@@ -90,7 +90,10 @@ export async function POST(request) {
     }
     const payExt = EXT[detectedPayMime];
 
-    const pool = await getPool();
+    const [pool, cfg] = await Promise.all([getPool(), getSettings()]);
+    if (cfg.treasureHuntOpen === false) {
+      return bad('Treasure Hunt registrations are currently closed.', 403);
+    }
     const countRes = await pool.query('SELECT COUNT(*)::int AS count FROM treasure_hunt_regs');
     if ((countRes.rows[0]?.count || 0) >= 20) {
       return bad('All 20 Treasure Hunt slots are full', 409);
