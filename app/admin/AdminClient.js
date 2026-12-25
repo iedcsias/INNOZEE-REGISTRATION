@@ -311,6 +311,156 @@ export default function AdminClient() {
     }
   }
 
+  function downloadCsv(filename, headers, rows, textCols = new Set()) {
+    const esc = (v, colIdx) => {
+      let s = String(v ?? '');
+      if (textCols.has(colIdx) && s !== '') {
+        s = `="${s.replace(/"/g, '""')}"`;
+        return s;
+      }
+      return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const csv =
+      '\uFEFF' +
+      [
+        headers.map((h) => esc(h, -1)).join(','),
+        ...rows.map((r) => r.map((v, i) => esc(v, i)).join(',')),
+      ].join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function exportActiveToExcel() {
+    const fmtDate = (d) => (d ? new Date(d).toLocaleString('en-IN') : '');
+    if (activeRegTab === 'entry') {
+      downloadCsv(
+        'entry-registrations.csv',
+        [
+          'Ticket ID',
+          'Type',
+          'Name',
+          'Email',
+          'Phone',
+          'Place',
+          'College / Role',
+          'Department',
+          'Food',
+          'Bus',
+          'Amount',
+          'Txn ID',
+          'Referral',
+          'Payment',
+          'Entry',
+          'Checked At',
+          'Created At',
+        ],
+        regs.map((r) => [
+          r.uid,
+          r.category,
+          r.name,
+          r.email,
+          r.phone,
+          r.place,
+          r.college || r.occupation || '',
+          r.department || '',
+          r.food ? 'Yes' : 'No',
+          r.bus ? 'Needed' : 'No',
+          r.amount,
+          r.txn,
+          r.referral || '',
+          r.paid ? 'Paid' : 'Pending',
+          r.checked_in ? 'Checked in' : 'Not yet',
+          fmtDate(r.checked_at),
+          fmtDate(r.created),
+        ]),
+        new Set([4, 11])
+      );
+    } else if (activeRegTab === 'treasure') {
+      downloadCsv(
+        'treasure-hunt-teams.csv',
+        [
+          'Team ID',
+          'Team Name',
+          'Leader Name',
+          'Leader Email',
+          'Leader Phone',
+          'Place',
+          'College',
+          'Member 2',
+          'Member 2 Phone',
+          'Member 3',
+          'Member 3 Phone',
+          'Member 4',
+          'Member 4 Phone',
+          'Bus',
+          'Txn ID',
+          'Payment',
+          'Entry',
+          'Checked At',
+          'Created At',
+        ],
+        thRegs.map((t) => [
+          t.uid,
+          t.team_name,
+          t.leader_name,
+          t.leader_email,
+          t.leader_phone,
+          t.place,
+          t.college || '',
+          t.member2 || '',
+          t.member2_phone || '',
+          t.member3 || '',
+          t.member3_phone || '',
+          t.member4 || '',
+          t.member4_phone || '',
+          t.bus ? 'Needed' : 'No',
+          t.txn,
+          t.paid ? 'Paid' : 'Pending',
+          t.checked_in ? 'Checked in' : 'Not yet',
+          fmtDate(t.checked_at),
+          fmtDate(t.created),
+        ]),
+        new Set([4, 8, 10, 12, 14])
+      );
+    } else {
+      downloadCsv(
+        'stall-registrations.csv',
+        [
+          'Stall ID',
+          'Name',
+          'Place',
+          'Contact',
+          'Business / Brand',
+          'Category',
+          'Duration',
+          'About Business',
+          'Electricity',
+          'Additional Requirements',
+          'Created At',
+        ],
+        stallRegs.map((s) => [
+          s.uid,
+          s.name,
+          s.place,
+          s.contact,
+          s.business_name,
+          s.business_category,
+          s.business_duration,
+          s.business_about,
+          s.electricity ? 'Yes' : 'No',
+          s.additional_requirements || '',
+          fmtDate(s.created),
+        ]),
+        new Set([3])
+      );
+    }
+  }
+
   async function logout() {
     await postJson('/api/logout', {});
     router.push('/login');
@@ -846,28 +996,44 @@ export default function AdminClient() {
           style={{
             display: 'flex',
             flexWrap: 'wrap',
+            justifyContent: 'space-between',
+            alignItems: 'center',
             gap: 8,
             margin: '0 auto 14px',
             maxWidth: 1160,
           }}
         >
-          {[
-            { id: 'entry', label: `Entry (${regs.length})` },
-            { id: 'treasure', label: `Treasure Hunt (${thRegs.length}/20)` },
-            { id: 'stall', label: `Stall (${stallRegs.length})` },
-          ].map((tab) => {
-            const active = activeRegTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveRegTab(tab.id)}
-                style={active ? primaryBtnStyle : secondaryBtnStyle}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {[
+              { id: 'entry', label: `Entry (${regs.length})` },
+              { id: 'treasure', label: `Treasure Hunt (${thRegs.length}/20)` },
+              { id: 'stall', label: `Stall (${stallRegs.length})` },
+            ].map((tab) => {
+              const active = activeRegTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveRegTab(tab.id)}
+                  style={active ? primaryBtnStyle : secondaryBtnStyle}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            onClick={exportActiveToExcel}
+            style={{
+              ...secondaryBtnStyle,
+              background: '#ecfdf5',
+              color: '#047857',
+              borderColor: '#a7f3d0',
+            }}
+          >
+            Export to Excel
+          </button>
         </div>
 
         {/* Registrations */}
